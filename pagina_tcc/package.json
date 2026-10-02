@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --outDir ../pagina_tcc"
+    "preview": "vite preview --outDir ./site"
   },
   "dependencies": {
     "@fontsource-variable/overpass": "^5.3.0",

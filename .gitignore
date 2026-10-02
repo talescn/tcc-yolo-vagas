@@ -1,5 +1,5 @@
 # PDFs de terceiros (direitos autorais) — ficam só na máquina local
-/*.pdf
+*.pdf
 
 # Temporários do Word/Office
 ~$*
