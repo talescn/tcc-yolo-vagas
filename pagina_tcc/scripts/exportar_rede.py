@@ -2,7 +2,7 @@
 
 Rode de novo sempre que o checkpoint mudar:
 
-    python pagina_tcc_codigo/scripts/exportar_rede.py [--checkpoint ...] [--vetores PASTA]
+    python pagina_tcc/scripts/exportar_rede.py [--checkpoint ...] [--vetores PASTA]
 
 - Funde cada BatchNorm na convolução anterior (mesma conta, uma camada a menos).
 - Grava os pesos em float16 num arquivo JS que se registra com

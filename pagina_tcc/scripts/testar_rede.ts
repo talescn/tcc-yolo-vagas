@@ -1,6 +1,6 @@
 // Confere o motor em JavaScript da página contra o PyTorch, nas 3 fotos de exemplo:
-//   python pagina_tcc_codigo/scripts/exportar_rede.py --vetores <pasta>
-//   node --experimental-strip-types pagina_tcc_codigo/scripts/testar_rede.ts <pasta>
+//   python pagina_tcc/scripts/exportar_rede.py --vetores <pasta>
+//   node --experimental-strip-types pagina_tcc/scripts/testar_rede.ts <pasta>
 // Espera: redução para 416 x 416 idêntica à do PIL e as mesmas decisões de vaga.
 // (O motor WebGPU se confere no navegador contra este, com os mesmos vetores.)
 import { readFileSync } from "node:fs";

@@ -1,6 +1,6 @@
 """Exemplos da seção "Teste você mesmo" da página.
 
-    python pagina_tcc_codigo/scripts/exportar_exemplos.py
+    python pagina_tcc/scripts/exportar_exemplos.py
 
 - As 3 fotos de teste do UFPR05 já usadas na página (sol, nublado, chuva), nos
   bytes originais do PKLot, em public/exemplos/*.js: a rede lê os pixels delas
