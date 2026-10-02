@@ -1,0 +1,23 @@
+# PDFs de terceiros (direitos autorais) — ficam só na máquina local
+/*.pdf
+
+# Temporários do Word/Office
+~$*
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Configuração local do Claude Code
+.claude/settings.local.json
+
+# Sistema
+Thumbs.db
+.DS_Store
+desktop.ini

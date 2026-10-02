@@ -1,0 +1,75 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## O que é esta pasta
+
+TCC de Ciência da Computação (Unianchieta), em formato de artigo: *Sistema de Detecção e Classificação de Padrões Baseado em Redes Neurais Convolucionais e Análise de Imagens Aéreas: Um Estudo de Caso na Ocupação de Vagas*. Tudo — código, comentários, documentação e conversa com o grupo — é em português.
+
+- `tcc_yolo/` — o código: detector estilo YOLOv2 em PyTorch, **treinado do zero**, que encontra carros no PKLot e decide se cada vaga está livre ou ocupada cruzando as caixas com os polígonos das vagas.
+- Raiz — o artigo e o material do orientador: modelo `.docx` da instituição (`Artigo_Modelo TCC_Anchieta Introdução (3).docx`), as versões com a Fundamentação Teórica, os feedbacks do professor (`feedback Definição de Tema.txt`, `Feedback Introdução.txt`), os requisitos da entrega (`Fundamentação Teórica.txt`), a aula (`TCC_SLIDES_AulaÚnica.pdf`) e dois TCCs nota 10 usados como referência de estilo (os outros dois PDFs).
+- `pagina_tcc/` — página de apresentação já compilada: um único `index.html` (JS, CSS e fonte embutidos) mais `img/`, `modelo/` (pesos da rede) e `exemplos/` (fotos e vídeo da seção "Teste você mesmo"); abre direto no navegador. `.claude/launch.json` a serve com `python -m http.server 8765` (configuração `pagina-tcc`). Não edite o `index.html` à mão: ele é gerado.
+- `pagina_tcc_codigo/` — código-fonte da página: Vite + React + TypeScript + Tailwind v4 + componentes shadcn/ui (Radix, adaptados em `src/components/ui/`) + Motion + fonte Overpass. `npm run build` gera `../pagina_tcc/index.html` e copia `public/` (`img/`, `modelo/`, `exemplos/`); `npm run dev` abre o modo de desenvolvimento (configuração `pagina-tcc-dev`, porta 5173). Os dados reais do modelo exibidos na página ficam em `src/dados/dados.json` e `src/dados/dia.json`.
+- Seção "Teste você mesmo": a própria rede roda no navegador (`src/rede/`: WebGPU; sem ele, JavaScript num Web Worker), com a mesma redução para 416 × 416 do PIL. Pesos e exemplos são arquivos `.js` que se registram via `__tccRecurso(...)` e carregam por `<script src>`, porque em `file://` o navegador não deixa ler pixels nem fazer `fetch` de arquivos locais. Se o checkpoint mudar, rode `python pagina_tcc_codigo/scripts/exportar_rede.py --vetores <pasta>` e confira com `node --experimental-strip-types pagina_tcc_codigo/scripts/testar_rede.ts <pasta>` (tem de dar as mesmas decisões do PyTorch); `scripts/exportar_exemplos.py` refaz fotos, vídeo (precisa do ffmpeg) e `dia.json`.
+- `tcc_yolo/brag-output*/` — vídeos gerados pela skill `/brag`; não são código-fonte.
+
+## Restrições do projeto (vêm do orientador)
+
+- **Proibido usar modelos ou pesos pré-treinados** — tudo é treinado do zero. Transfer Learning aparece só como teoria no texto.
+- Os 4 tópicos obrigatórios da Fundamentação estão em `feedback Definição de Tema.txt` (CNNs/detecção, generalização/transfer learning, IoU caixa × polígono, métricas com PKLot).
+- As correções pedidas em um feedback descontam nota se não aparecerem na entrega seguinte.
+
+## Comandos (dentro de `tcc_yolo/`)
+
+Ambiente: Windows + Git Bash, Python 3.12, GTX 1050 Ti (4 GB). Use `export PYTHONIOENCODING=utf-8` para a saída em português não quebrar.
+
+```bash
+# Autotestes de cada módulo (não há suíte de testes; cada arquivo testa a si mesmo)
+python anchors.py && python model.py && python losses.py
+python dataset.py            # salva amostras aumentadas em outputs/amostras_augment/
+
+# Teste rápido de ponta a ponta do treino (apague os checkpoints *_smoketest_* depois)
+python train.py --split by_lot --epochs 2 --epoch-size 160 --val-images 64 --tag smoketest
+
+# Configuração recomendada (augmentation ampliada)
+python train.py --split by_lot --epochs 60 --max-zoom 2.5 --rot90 --tag by_lot_aug2
+python eval.py --checkpoint checkpoints/yolo_lite_v2_by_lot_aug2_best.pt --split by_lot --sweep 0.1 0.2 0.3 0.4 0.5
+python diagnostico/diagnostico_memorizacao.py --checkpoint checkpoints/yolo_lite_v2_by_lot_aug2_best.pt --split by_lot
+
+# Dados
+python data_prep.py --add-splits   # só acrescenta o split pucpr_to_ufpr ao splits.json
+python external_data.py --carpk <pasta> --pucpr-plus <pasta>   # CARPK/PUCPR+ (ainda sem acesso)
+```
+
+Cuidados:
+- `python data_prep.py` (sem flags) baixa o PKLot via FiftyOne e **reescreve** `data/index.json` e `data/splits.json`; `--synthetic` também os sobrescreve com dados falsos.
+- No Windows os `DataLoader` com `num_workers>0` só funcionam em scripts salvos em arquivo com `if __name__ == "__main__":` — rodar Python via stdin (`python - <<EOF`) trava os workers.
+- `requirements.txt` está incompleto: o código também usa `opencv-python` (`live_demo.py`, `spot_calibrator.py`), `matplotlib` (`visualize.py`) e `tqdm` (opcional).
+- Um treino de 60 épocas leva ~65–75 min nesta GPU. Treine em fp32: o AMP não acelera na 1050 Ti e já desestabilizou um treino.
+
+## Arquitetura do código
+
+O fluxo atravessa vários arquivos e depende de convenções compartilhadas:
+
+- **Índice e splits** (`data/`): `data_prep.py` gera `index.json` (uma entrada por imagem: `car_boxes`, `all_spots` com bbox+status, `lot`, `weather`) e `splits.json`. `external_data.py` gera `index_external.json` com `label_mode="full"`; `dataset.load_index()` junta os dois.
+- **Rótulo-proxy**: no PKLot a "caixa do carro" é a caixa da vaga ocupada (`label_mode="proxy"`). Por isso `dataset.py` produz uma `valid_mask` (células dentro de vagas anotadas) e `losses.py` só aplica a loss de *no-object* dentro dela — fora das vagas não se sabe se há carro. Para dados `full`, a máscara é a imagem inteira.
+- **Configuração no checkpoint**: grade 26×26 (stride 16), âncoras calculadas por k-means em `train.py` e salvas no `.pt` (`anchors_px`, `stride`). Sempre carregue com `model.load_model()`, que devolve `(modelo, cfg)` e também reconhece checkpoints v1 (stride 32, âncoras antigas). Passe `cfg["anchors_grid"]`/`cfg["stride"]` para `decode_predictions`.
+- **Logits vs probabilidades**: `model(x, raw=True)` devolve logits para a loss (`BCEWithLogits`); `model(x)` devolve sigmoid aplicada, que é o que `anchors.decode_predictions` espera.
+- **`meta` do dataset**: `__getitem__` devolve `(img, target, obj_mask, meta)`; `meta` carrega `gt_boxes_416`, `spots_416`, `valid_mask`, `label_mode` e os polígonos originais — `train.py`, `eval.py` e o diagnóstico dependem dessas chaves.
+- **Avaliação** (`eval.py`): AP de 11 pontos (VOC 2007) com IoU 0,5 no espaço 416×416, com detecções fora de vagas tratadas como *don't care* em imagens proxy; mapeamento de ocupação por IoU entre a caixa da vaga e a detecção reprojetada (≥ 0,3); métricas por estacionamento e `--sweep` de limiares.
+- **Câmera nova**: `spot_calibrator.py` grava polígonos das vagas em JSON; `live_demo.py` decide ocupação pela fração da área da vaga coberta pela caixa (≥ 0,2), não por IoU.
+
+## Protocolo experimental (não quebre)
+
+- **Splits**: `by_lot` (PUCPR+UFPR04 → UFPR05), `pucpr_to_ufpr` (PUCPR → UFPR04+UFPR05, o teste rigoroso), `by_weather` (holdout Rainy). UFPR04 e UFPR05 são o **mesmo estacionamento** fotografado de andares diferentes; `by_weather` usa as mesmas câmeras no treino e no teste e mede memorização, não generalização.
+- Avalie sempre o `*_best.pt` (escolhido pela loss de validação em dias separados das câmeras de treino). Limiares oficiais fixados a priori: confiança 0,3, NMS 0,45, IoU espacial 0,3 — o `--sweep` é só análise de sensibilidade; não escolha limiar olhando o teste.
+- Resultados consolidados em `tcc_yolo/outputs/resultados_v2.md`; logs completos em `tcc_yolo/logs/`; testes de memorização em `tcc_yolo/diagnostico/resultados/`. O código da versão 1 está em `tcc_yolo/_versao_original/`.
+
+## Escrita do artigo
+
+- Estrutura do artigo (máx. 18 páginas): Resumo, 1. Introdução, 2. Fundamentação Teórica (7–8 páginas), 3. Resultados e Discussão, 4. Conclusões, Referências (página nova, ordem alfabética).
+- Formatação do modelo: A4, margens 2 cm, Times New Roman 12, espaçamento simples, corpo justificado; legenda **acima** de figuras e tabelas no formato "**Figura N**. Descrição (Fonte, ano)".
+- Citações no padrão dos TCCs nota 10: "(Autor; Autor, ano)", "(Autor et al., ano)", "Autor e Autor (ano)"; **todo parágrafo da Fundamentação precisa de citação**, e toda citação precisa de referência (e vice-versa).
+- Referências NBR 6023: título da fonte em negrito, com DOI/"Disponível em"/"Acesso em", alinhadas à esquerda e separadas por uma linha. Nunca invente referência — confira na Crossref/arXiv e marque com [VERIFICAR] o que não der para confirmar.
+- Os datasets CARPK e PUCPR+ ainda não foram obtidos: não os descreva no texto como usados no trabalho.
+- O `.docx` da Fundamentação foi gerado por scripts que não estão nesta pasta; para mudanças, edite o próprio `.docx` (feche o arquivo no Word antes). Marcadores `[FIGURA N – …]` e pendências `[VERIFICAR …]` estão realçados em amarelo.

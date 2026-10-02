@@ -1,0 +1,2 @@
+Nosso YOLO treinado do zero tirou 90,66% de mAP. Aí descobrimos que ele estava colando: tinha decorado onde ficam as vagas.
+Consertamos, e o mesmo teste foi de 0,7% para 75,6% num estacionamento que ele nunca viu. Agora ele vê carros. Não vagas.

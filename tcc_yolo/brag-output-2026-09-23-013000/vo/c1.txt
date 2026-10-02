@@ -1,0 +1,1 @@
+Este trabalho propõe um sistema de visão computacional que identifica vagas livres e ocupadas em estacionamentos.

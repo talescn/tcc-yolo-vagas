@@ -1,0 +1,1 @@
+Uma solução cara de implantar, de manter, e difícil de escalar.

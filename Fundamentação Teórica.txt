@@ -1,0 +1,14 @@
+4. Fundamentação Teórica
+Instruções
+Instruções
+A Fundamentação (2) é o coração do seu TCC e mostra toda a pesquisa técnica que se levantou para se chegar no entendimento e desenvolvimento da solução do seu TCC.
+
+Deve contemplar tecnologias com detalhes, figuras, tabelas, etc; que expliquem de forma hierárquica –da tecnologia mais genérica para a mais específica –além de tecnologias complementares.
+Toda a fundamentação deve ser citada e, cada citação deve possuir sua referência.
+Em geral, abordam-se minimamente 4 tópicos de tecnologia (já devolvido), dentro de 7 a 8 páginas.
+Será descontado nesta entrega:
+
+Correções solicitadas anteriormente.
+Trabalhos que não utilizem o template disponibilizado (50% da nota final).
+Não utilização da citação em todos os parágrafos da fundamentação, de forma variada e de fontes diversas.
+Não utilização das 4 tecnologias devolvidas pelo orientador ou utilização de tecnologias diferentes, sem prévia comunicação.

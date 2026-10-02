@@ -1,0 +1,2 @@
+Nosso TCC: uma CNN treinada do zero que olha o estacionamento por uma única câmera e diz, vaga por vaga, o que está livre e o que está ocupado.
+Uma câmera no lugar de um sensor por vaga, validado no PKLot com sol, nublado e chuva.

@@ -1,0 +1,1 @@
+A validação será feita no conjunto de dados pê cá lót, sob sol, nuvens e chuva, medindo precisão, recall e tempo de inferência.

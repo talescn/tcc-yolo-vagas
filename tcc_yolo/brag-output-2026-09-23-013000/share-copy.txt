@@ -1,0 +1,1 @@
+Nosso TCC em 1 minuto: uma rede neural convolucional treinada do zero que, com uma única câmera, identifica vagas livres e ocupadas em estacionamentos, validada no PKLot sob sol, nuvens e chuva.

@@ -1,0 +1,1 @@
+Com redes neurais convolucionais, uma única câmera pode monitorar dezenas de vagas ao mesmo tempo.

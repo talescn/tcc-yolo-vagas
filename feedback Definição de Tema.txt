@@ -1,0 +1,24 @@
+Feedback para 2. Definição de Tema
+Feedback da Entrega de atividades
+Feedback Geral
+Tema aprovado. 
+
+Segue título a ser utilizado no trabalho, juntamente com o objetivo que deve ser seguido na Introdução e 4 tecnologias para utilização de aprofundamento na fundamentação teórica.
+
+IMPORTANTE: como o TCC de vocês envolve IA, lembrem-se que não será permitido utilização de modelos já treinados; vocês terão que treinar o modelo de vocês do zero.
+
+Título: Sistema de Detecção e Classificação de Padrões Baseado em Redes Neurais Convolucionais e Análise de Imagens Aéreas: Um Estudo de Caso na Ocupação de Vagas.
+
+Área: Visão Computacional, Aprendizado de Máquina (Machine Learning) e Reconhecimento de Padrões.
+
+Objetivo: Propor e desenvolver uma arquitetura de software generalista baseada em Visão Computacional e Redes Neurais Convolucionais (CNNs) para a extração, detecção e classificação de padrões em imagens aéreas. O trabalho justifica-se pela necessidade de sistemas automatizados de monitoramento aplicáveis a diferentes contextos de infraestrutura urbana e logística. Para validar a eficácia computacional, a precisão e o tempo de inferência da arquitetura proposta, o trabalho adotará como estudo de caso empírico o monitoramento do estado de ocupação (livre/ocupado) de vagas de estacionamento. O sistema deverá realizar o mapeamento espacial dos veículos detectados, cruzando-os com heurísticas de intersecção em polígonos predefinidos, validando assim a capacidade da ferramenta de resolver problemas práticos de ocupação de área.
+
+Fundamentação:
+
+Arquiteturas de Redes Neurais Convolucionais (CNNs) e Detecção de Objetos: A base do modelo. O aluno deve embasar o funcionamento das camadas de extração de características e diferenciar as abordagens de detecção (ex: YOLO ou SSD), justificando a escolha para processamento de imagens amplas/aéreas.
+
+Generalização de Modelos e Transfer Learning: Como o sistema é uma "casca generalista", o grupo deve fundamentar a teoria do Aprendizado por Transferência. Como pegar um modelo já treinado e ajustá-lo (Fine-Tuning) para reconhecer um padrão específico (neste caso, a visão top-down de carros).
+
+Processamento Geométrico e Mapeamento Espacial (Heurísticas): A matemática da validação. A fundamentação deve explicar o uso da métrica de Intersection over Union (IoU), onde a caixa delimitadora do padrão detectado (o carro) é comparada matematicamente com um polígono demarcado pelo usuário (a vaga), estabelecendo regras para acionar a classificação de "Ocupado".
+
+Metodologia de Validação e Métricas de Desempenho: A prova científica. O trabalho deve embasar as métricas de validação de Machine Learning (Matriz de Confusão, Precisão, Recall e mAP), utilizando datasets de referência (como PKLot) para provar que a arquitetura construída consegue detectar os padrões propostos sob diferentes condições climáticas e de iluminação.

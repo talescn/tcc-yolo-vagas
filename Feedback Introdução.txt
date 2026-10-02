@@ -1,0 +1,14 @@
+Feedback para 3. Introdução
+Feedback da Entrega de atividades
+Feedback Geral
+PONTOS IMPORTANTES:
+
+Deslizes sintáticos:
+
+"descritores manuais de características filtros de borda Sobel e Canny..." (Falta uma pontuação ou conectivo, como características, como filtros ou características: filtros).
+
+"Conforme demonstrou Lecun et al. (1998)..." (Incongruência de concordância verbal: como a expressão et al. indica múltiplos autores, o correto é demonstraram no plural).
+
+No título não se usa ponto final.
+O alinhamento do parágrafo do título é justificado.
+ TODAS AS CORREÇÕES DEVEM ESTAR PRESENTES NA PRÓXIMA ENTREGA.

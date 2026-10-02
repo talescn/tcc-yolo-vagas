@@ -1,0 +1,1 @@
+Depois, cada detecção é comparada à área da vaga, pela interseção sobre união.

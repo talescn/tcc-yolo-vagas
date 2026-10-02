@@ -1,0 +1,1 @@
+Hoje, o controle de vagas depende de um sensor físico instalado em cada vaga.

@@ -1,0 +1,420 @@
+@import "tailwindcss";
+
+/* Tema único e deliberado: asfalto à noite. As fotos aéreas e as marcas da
+   rede (ciano), das vagas (amarelo de sinalização) e do resultado (vermelho e
+   verde, como no visualize.py) brilham sobre o escuro. */
+
+@font-face {
+  font-family: "Overpass Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+  --radius: 0.75rem;
+
+  --asfalto: #13171a;
+  --asfalto-2: #181d21;
+  --superficie: #1e2429;
+  --superficie-2: #262d33;
+  --linha: #2e363d;
+  --linha-forte: #46505a;
+  --tinta: #f2f3f0;
+  --tinta-2: #a4acb3;
+  --tinta-3: #858e96;
+  --amarelo: #f7c21b;
+  --sobre-amarelo: #15191c;
+
+  /* dados: iguais em qualquer lugar da página */
+  --ocupada: #ff4d3d;
+  --livre: #2bd46a;
+  --carro: #3ee6ff;
+  --vaga: #ffc61a;
+
+  /* tokens no formato do shadcn/ui */
+  --background: var(--asfalto);
+  --foreground: var(--tinta);
+  --card: var(--superficie);
+  --card-foreground: var(--tinta);
+  --primary: var(--amarelo);
+  --primary-foreground: var(--sobre-amarelo);
+  --secondary: var(--superficie-2);
+  --secondary-foreground: var(--tinta);
+  --muted: var(--superficie-2);
+  --muted-foreground: var(--tinta-2);
+  --accent: var(--superficie-2);
+  --accent-foreground: var(--tinta);
+  --border: var(--linha);
+  --input: var(--linha-forte);
+  --ring: var(--amarelo);
+}
+
+@theme inline {
+  --font-sans: "Overpass Variable", "Overpass", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-asfalto: var(--asfalto);
+  --color-asfalto-2: var(--asfalto-2);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-linha: var(--linha);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-amarelo: var(--amarelo);
+  --color-ocupada: var(--ocupada);
+  --color-livre: var(--livre);
+  --color-carro: var(--carro);
+  --color-vaga: var(--vaga);
+
+  /* raio: controles 8px, blocos e fotos 12px */
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --animate-accordion-down: abrir-acordeao 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-accordion-up: fechar-acordeao 0.18s ease-out;
+  --animate-collapsible-down: abrir-painel 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-collapsible-up: fechar-painel 0.18s ease-out;
+}
+
+@keyframes abrir-acordeao {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+@keyframes fechar-acordeao {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}
+@keyframes abrir-painel {
+  from { height: 0; }
+  to { height: var(--radix-collapsible-content-height); }
+}
+@keyframes fechar-painel {
+  from { height: var(--radix-collapsible-content-height); }
+  to { height: 0; }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+    background: var(--asfalto);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "kern";
+  }
+  /* textura de asfalto: grão fixo, atrás do conteúdo e sem capturar cliques */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+  ::selection {
+    background: var(--amarelo);
+    color: var(--sobre-amarelo);
+  }
+  :focus-visible {
+    outline: 2px solid var(--amarelo);
+    outline-offset: 3px;
+  }
+  a,
+  button,
+  label,
+  [role="button"],
+  [role="slider"] {
+    touch-action: manipulation;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd,
+  figcaption {
+    text-wrap: pretty;
+  }
+  section[id] {
+    scroll-margin-top: 1rem;
+  }
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: 4.5rem;
+    }
+    section[id] {
+      scroll-margin-top: 0;
+    }
+  }
+}
+
+@layer components {
+  /* ---------- demonstração do topo ---------- */
+  .demo-palco .camada {
+    filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.95));
+  }
+  .demo-palco .det {
+    fill: none;
+    stroke: var(--carro);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .demo-palco[data-etapa="carros"] .det {
+    opacity: 1;
+  }
+  .demo-palco[data-etapa="vagas"] .det {
+    opacity: 0.35;
+  }
+  .demo-palco[data-anim="true"] .det {
+    transform: scale(0.6);
+  }
+  .demo-palco[data-anim="true"][data-etapa="carros"] .det,
+  .demo-palco[data-anim="true"][data-etapa="vagas"] .det,
+  .demo-palco[data-anim="true"][data-etapa="resultado"] .det {
+    transform: scale(1);
+  }
+  .demo-palco[data-anim="true"][data-etapa="carros"] .det {
+    transition-delay: calc(var(--x) * 900ms + 120ms);
+  }
+  .demo-palco .vaga {
+    opacity: 0;
+    pointer-events: none;
+    cursor: pointer;
+    outline: none;
+    transition: opacity 0.25s ease;
+  }
+  .demo-palco[data-etapa="vagas"] .vaga,
+  .demo-palco[data-etapa="resultado"] .vaga {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .demo-palco .vaga-area {
+    fill: transparent;
+    stroke: var(--vaga);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    transition: fill 0.35s ease, stroke 0.35s ease;
+  }
+  .demo-palco[data-etapa="resultado"] .ocupada .vaga-area {
+    fill: rgb(255 77 61 / 0.42);
+    stroke: var(--ocupada);
+    stroke-width: 2.5;
+  }
+  .demo-palco[data-etapa="resultado"] .livre .vaga-area {
+    fill: rgb(43 212 106 / 0.14);
+    stroke: var(--livre);
+    stroke-width: 2.5;
+    stroke-dasharray: 6 4;
+  }
+  .demo-palco[data-anim="true"][data-etapa="resultado"] .vaga-area {
+    transition-delay: calc(var(--ordem) * 650ms);
+  }
+  .demo-palco[data-sel="true"] .vaga:not(.sel) {
+    opacity: 0.4;
+  }
+  .demo-palco .vaga.sel .vaga-area,
+  .demo-palco .vaga:focus-visible .vaga-area {
+    stroke: #fff;
+    stroke-width: 3.5;
+    stroke-dasharray: none;
+  }
+  .demo-palco .vaga-num {
+    display: none;
+    font-weight: 700;
+    font-size: 26px;
+    fill: var(--vaga);
+    stroke: rgb(0 0 0 / 0.85);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .demo-palco[data-etapa="vagas"] .vaga-num {
+    display: inline;
+  }
+  @container palco (max-width: 34rem) {
+    .demo-palco[data-etapa="vagas"] .vaga-num {
+      display: none;
+    }
+  }
+  .demo-palco .vaga-erro {
+    display: none;
+    pointer-events: none;
+  }
+  .demo-palco[data-etapa="resultado"] .errada .vaga-erro {
+    display: inline;
+  }
+  .demo-palco .det-foco {
+    fill: none;
+    stroke: var(--carro);
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* varredura: a rede "olha" a foto inteira de uma vez */
+  .varredura {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 22%;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, rgb(62 230 255 / 0.18) 70%, rgb(62 230 255 / 0.55) 98%, transparent);
+    mix-blend-mode: screen;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .demo-palco[data-anim="true"][data-etapa="carros"] .varredura {
+      animation: varrer 1.15s cubic-bezier(0.45, 0, 0.2, 1) both;
+    }
+  }
+  @keyframes varrer {
+    0% { transform: translateX(-100%); opacity: 1; }
+    92% { opacity: 1; }
+    100% { transform: translateX(460%); opacity: 0; }
+  }
+
+  /* ---------- foto do problema: as 100 vagas acendem da esquerda para a direita ---------- */
+  .vaga-pucpr {
+    fill: rgb(255 198 26 / 0.1);
+    stroke: var(--vaga);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-visivel="true"] .vaga-pucpr {
+      animation: acender-vaga 0.8s ease-out both;
+      animation-delay: calc(var(--ordem) * 1300ms);
+    }
+    [data-visivel="true"] .sensor {
+      animation: instalar-sensor 0.45s ease-out both;
+      animation-delay: calc(var(--i) * 14ms);
+    }
+  }
+  @keyframes acender-vaga {
+    0% { fill: rgb(255 198 26 / 0.1); }
+    30% { fill: rgb(255 198 26 / 0.65); }
+    100% { fill: rgb(255 198 26 / 0.1); }
+  }
+  /* os 100 sensores aparecem acesos; ao entrar na tela, são "instalados" um a um */
+  .sensor {
+    background: var(--amarelo);
+  }
+  @keyframes instalar-sensor {
+    0% { opacity: 0.12; transform: scale(0.6); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ---------- grade da rede ---------- */
+  .celula-ativa {
+    fill: rgb(62 230 255 / 0.28);
+    stroke: var(--carro);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-visivel="true"] .celula-ativa {
+      animation: piscar-celula 0.9s ease-out both;
+      animation-delay: calc(var(--ordem) * 1100ms);
+    }
+  }
+  @keyframes piscar-celula {
+    0% { fill: rgb(62 230 255 / 0.28); }
+    35% { fill: rgb(62 230 255 / 0.8); }
+    100% { fill: rgb(62 230 255 / 0.28); }
+  }
+
+  /* ---------- arquitetura: um pulso atravessa as camadas, da entrada à saída ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-visivel="true"] .bloco-rede {
+      animation: pulso-camada 0.9s ease-out both;
+      animation-delay: calc(var(--i) * 160ms);
+    }
+  }
+  @keyframes pulso-camada {
+    0% { filter: brightness(1); }
+    40% { filter: brightness(1.9) drop-shadow(0 0 10px rgb(247 194 27 / 0.55)); }
+    100% { filter: brightness(1); }
+  }
+
+  /* ---------- comparação v1 x v2 ---------- */
+  .cmp-vaga {
+    fill: none;
+    stroke: var(--vaga);
+    stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
+  }
+  .cmp-carro {
+    fill: none;
+    stroke: var(--carro);
+    stroke-width: 1.75;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* ---------- faixa de pista: linha tracejada amarela ---------- */
+  .faixa-pista {
+    height: 4px;
+    background: repeating-linear-gradient(90deg, var(--amarelo) 0 28px, transparent 28px 48px);
+    opacity: 0.85;
+  }
+  .faixa-pista-v {
+    width: 3px;
+    background: repeating-linear-gradient(180deg, var(--amarelo) 0 18px, transparent 18px 32px);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

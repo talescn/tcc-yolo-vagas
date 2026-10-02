@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>O caso do modelo que colava</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/audio-data.js"></script>
+    <style>
+      :root {
+        --bg: #141414;
+        --fg: #ededE6;
+        --muted: #a9a9a1;
+        --red: #ff2020;
+        --green: #00dd40;
+        --cyan: #00e5ff;
+        --display: "League Gothic", "Bebas Neue", sans-serif;
+        --mono: "JetBrains Mono", "Courier New", monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--mono);
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+
+      /* ---------- persistent background layer ---------- */
+      #bg-layer {
+        z-index: 2;
+        pointer-events: none;
+      }
+      .glow-wrap {
+        position: absolute;
+        right: -260px;
+        top: 90px;
+        width: 1200px;
+        height: 1000px;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+      }
+      #glow-red {
+        background: radial-gradient(closest-side, rgba(255, 32, 32, 0.34), rgba(255, 32, 32, 0) 100%);
+      }
+      #glow-green {
+        background: radial-gradient(closest-side, rgba(0, 221, 64, 0.3), rgba(0, 221, 64, 0) 100%);
+        opacity: 0;
+      }
+      .grid-wrap {
+        position: absolute;
+        left: 0;
+        top: -84px;
+        width: 1920px;
+        height: 1248px;
+      }
+      #grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(237, 237, 230, 0.13) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(237, 237, 230, 0.13) 1px, transparent 1px);
+        background-size: 41.54px 41.54px;
+      }
+      #vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.62) 100%);
+      }
+
+      /* ---------- HUD ---------- */
+      #hud {
+        z-index: 6;
+        pointer-events: none;
+      }
+      .hud-right {
+        position: absolute;
+        right: 110px;
+        top: 40px;
+        display: flex;
+        gap: 28px;
+        font-size: 24px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+      #hud-time {
+        font-variant-numeric: tabular-nums;
+        color: var(--fg);
+        width: 118px;
+        text-align: right;
+      }
+      .progress {
+        position: absolute;
+        left: 110px;
+        right: 110px;
+        bottom: 42px;
+        height: 4px;
+        background: rgba(237, 237, 230, 0.16);
+      }
+      #progress-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--red);
+        transform-origin: 0 50%;
+      }
+      .tick {
+        position: absolute;
+        top: -8px;
+        width: 2px;
+        height: 20px;
+        background: rgba(237, 237, 230, 0.45);
+      }
+
+      /* ---------- shared scene pieces ---------- */
+      .scene-bg {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+      }
+      .scene-fg {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+      }
+      .hud-label {
+        position: absolute;
+        left: 110px;
+        top: 40px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 24px;
+        letter-spacing: 0.14em;
+        color: var(--fg);
+      }
+      .hud-label .dot {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+      .dot.red {
+        background: var(--red);
+      }
+      .dot.green {
+        background: var(--green);
+      }
+      .display {
+        font-family: var(--display);
+        font-weight: 400;
+        text-transform: uppercase;
+        line-height: 1.2;
+        letter-spacing: 0.005em;
+      }
+      .red-t {
+        color: var(--red);
+      }
+      .green-t {
+        color: var(--green);
+      }
+
+      .panel {
+        position: absolute;
+        top: 110px;
+        width: 860px;
+        height: 860px;
+        overflow: hidden;
+        background: #0c0c0c;
+        outline: 3px solid rgba(237, 237, 230, 0.28);
+      }
+      .cam {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 860px;
+        height: 860px;
+        transform-origin: 0 0;
+      }
+      .cam img {
+        display: block;
+        width: 860px;
+        height: 860px;
+      }
+      .corner {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        border-color: var(--fg);
+        border-style: solid;
+        border-width: 0;
+        z-index: 4;
+      }
+      .corner.tl {
+        border-top-width: 4px;
+        border-left-width: 4px;
+      }
+      .corner.tr {
+        border-top-width: 4px;
+        border-right-width: 4px;
+      }
+      .corner.bl {
+        border-bottom-width: 4px;
+        border-left-width: 4px;
+      }
+      .corner.br {
+        border-bottom-width: 4px;
+        border-right-width: 4px;
+      }
+      .panel-cap {
+        position: absolute;
+        top: 986px;
+        font-size: 24px;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      .bracket {
+        position: absolute;
+        border: 4px dashed var(--fg);
+        box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.75), 0 0 26px rgba(237, 237, 230, 0.45);
+      }
+      .tag {
+        position: absolute;
+        padding: 10px 16px 9px;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #141414;
+        white-space: nowrap;
+      }
+      .tag.red {
+        background: var(--red);
+      }
+      .tag.green {
+        background: var(--green);
+      }
+
+      /* ---------- S1 ---------- */
+      #s1-photo-wrap {
+        position: absolute;
+        inset: 0;
+      }
+      #s1-photo-wrap img {
+        display: block;
+        width: 1920px;
+        height: 1080px;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(20, 20, 20, 0.93) 0%, rgba(20, 20, 20, 0.82) 48%, rgba(20, 20, 20, 0.55) 100%);
+      }
+      .s1-block {
+        position: absolute;
+        left: 110px;
+        top: 210px;
+        width: 1300px;
+      }
+      #s1-kicker {
+        font-size: 44px;
+        color: var(--fg);
+        letter-spacing: 0.01em;
+      }
+      .s1-num-row {
+        margin-top: 4px;
+      }
+      #s1-num {
+        display: block;
+        font-size: 400px;
+        font-variant-numeric: tabular-nums;
+        transform-origin: 0% 100%;
+        white-space: nowrap;
+      }
+      #s1-cap {
+        margin-top: 6px;
+        font-size: 30px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+
+      /* ---------- S2 ---------- */
+      #s2-ghost {
+        position: absolute;
+        right: 40px;
+        top: 150px;
+        font-size: 620px;
+        color: rgba(255, 32, 32, 0.14);
+        white-space: nowrap;
+      }
+      .s2-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 44px;
+      }
+      #s2-stamp {
+        display: block;
+        border: 8px solid var(--red);
+        padding: 4px 56px 0;
+        color: var(--red);
+        font-size: 230px;
+        text-align: center;
+        background: rgba(20, 20, 20, 0.72);
+      }
+      #s2-stamp span {
+        display: block;
+      }
+      #s2-sub {
+        font-size: 40px;
+        color: var(--fg);
+        letter-spacing: 0.02em;
+      }
+
+      /* ---------- text columns ---------- */
+      .col {
+        position: absolute;
+        top: 110px;
+        height: 860px;
+        width: 760px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .col-title {
+        font-size: 150px;
+      }
+      .col-sub {
+        margin-top: 26px;
+        font-size: 32px;
+        line-height: 1.35;
+        color: var(--fg);
+      }
+      .rows {
+        margin-top: 48px;
+      }
+      .row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 0;
+        border-top: 3px solid rgba(237, 237, 230, 0.3);
+      }
+      .row-label {
+        font-size: 32px;
+        line-height: 1.3;
+        max-width: 500px;
+        padding-bottom: 40px;
+      }
+      .row-val {
+        font-size: 150px;
+        white-space: nowrap;
+      }
+
+      /* ---------- S4 ---------- */
+      .grid-ov {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+      }
+      #g13 {
+        background-image:
+          linear-gradient(to right, rgba(237, 237, 230, 0.6) 2px, transparent 2px),
+          linear-gradient(to bottom, rgba(237, 237, 230, 0.6) 2px, transparent 2px);
+        background-size: 66.154px 66.154px;
+      }
+      #g26 {
+        background-image:
+          linear-gradient(to right, rgba(0, 221, 64, 0.75) 1.5px, transparent 1.5px),
+          linear-gradient(to bottom, rgba(0, 221, 64, 0.75) 1.5px, transparent 1.5px);
+        background-size: 33.077px 33.077px;
+      }
+      .grid-chip {
+        position: absolute;
+        left: 24px;
+        top: 24px;
+        z-index: 5;
+        padding: 10px 16px 9px;
+        background: rgba(20, 20, 20, 0.88);
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+      }
+      .chip-stack {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      #s4-chip-b {
+        color: var(--green);
+      }
+      .col-title .line {
+        display: block;
+      }
+      .fixes {
+        margin-top: 44px;
+      }
+      .fix {
+        display: flex;
+        align-items: baseline;
+        gap: 26px;
+        padding: 24px 0 22px;
+        border-top: 3px solid rgba(0, 221, 64, 0.45);
+      }
+      .fix-i {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--green);
+        width: 44px;
+      }
+      .fix-t {
+        font-size: 40px;
+        font-weight: 700;
+        color: var(--fg);
+      }
+
+      /* ---------- S5 ---------- */
+      #s5-before {
+        margin-top: 40px;
+        font-size: 40px;
+        font-weight: 700;
+        color: var(--red);
+      }
+      #s5-num {
+        display: block;
+        font-size: 300px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        transform-origin: 0% 100%;
+      }
+      #s5-recall {
+        margin-top: 0;
+        font-size: 32px;
+        line-height: 1.35;
+        color: var(--fg);
+        max-width: 740px;
+      }
+      #s5-recall b {
+        color: var(--green);
+      }
+
+      /* ---------- S6 ---------- */
+      #s6-photo-wrap {
+        position: absolute;
+        inset: 0;
+      }
+      #s6-photo-wrap img {
+        display: block;
+        width: 1920px;
+        height: 1080px;
+      }
+      .shade-strong {
+        position: absolute;
+        inset: 0;
+        background: rgba(20, 20, 20, 0.88);
+      }
+      .s6-block {
+        position: absolute;
+        left: 110px;
+        top: 150px;
+        width: 1700px;
+      }
+      .punch {
+        font-size: 190px;
+        white-space: nowrap;
+      }
+      .strike-wrap {
+        position: relative;
+        display: inline-block;
+      }
+      #s6-strike {
+        position: absolute;
+        left: -8px;
+        right: -8px;
+        top: 44%;
+        height: 16px;
+        background: var(--fg);
+        transform-origin: 0 50%;
+      }
+      #s6-rule {
+        margin-top: 40px;
+        width: 1700px;
+        height: 3px;
+        background: rgba(237, 237, 230, 0.5);
+        transform-origin: 0 50%;
+      }
+      .endcard {
+        margin-top: 20px;
+        display: flex;
+        align-items: flex-end;
+        gap: 56px;
+      }
+      #s6-name {
+        font-size: 150px;
+        color: var(--fg);
+      }
+      .end-meta {
+        padding-bottom: 14px;
+      }
+      #s6-meta {
+        font-size: 34px;
+        font-weight: 700;
+        color: var(--fg);
+      }
+      #s6-tcc {
+        margin-top: 14px;
+        font-size: 28px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="24.8"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- ============ persistent background (grid + glow + vignette) ============ -->
+      <div id="bg-layer" class="clip" data-start="0" data-duration="24.8" data-track-index="0">
+        <div class="glow-wrap" id="glow-wrap">
+          <div class="glow" id="glow-red"></div>
+          <div class="glow" id="glow-green"></div>
+        </div>
+        <div class="grid-wrap" id="grid-wrap"><div id="grid"></div></div>
+        <div id="vignette"></div>
+      </div>
+
+      <!-- ============ S1 — O número bonito ============ -->
+      <section id="s1" class="clip" data-start="0" data-duration="3.27" data-track-index="1">
+        <div class="scene-bg">
+          <div id="s1-photo-wrap"><img src="assets/img/hook_v1_pucpr.jpg" alt="" /></div>
+          <div class="shade"></div>
+        </div>
+        <div class="scene-fg">
+          <div class="hud-label" id="s1-hud"><span class="dot red"></span>01 · O NÚMERO</div>
+          <div class="s1-block">
+            <div id="s1-kicker">Nosso detector de vagas tirou</div>
+            <div class="s1-num-row"><span id="s1-num" class="display">0,00%</span></div>
+            <div id="s1-cap">mAP@0.5 · YOLO treinado do zero · PKLot</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ S2 — A acusação ============ -->
+      <section id="s2" class="clip" data-start="3.27" data-duration="2.73" data-track-index="1">
+        <div class="scene-bg">
+          <div id="s2-ghost" class="display">90,66%</div>
+        </div>
+        <div class="scene-fg">
+          <div class="hud-label" id="s2-hud"><span class="dot red"></span>02 · A ACUSAÇÃO</div>
+          <div class="s2-center">
+            <div id="s2-stamp" class="display"><span>Ele estava</span><span>colando.</span></div>
+            <div id="s2-sub">Decorou onde ficam as vagas.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ S3 — A prova ============ -->
+      <section id="s3" class="clip" data-start="6" data-duration="4.93" data-track-index="1">
+        <div class="scene-fg">
+          <div class="hud-label" id="s3-hud"><span class="dot red"></span>03 · A PROVA</div>
+          <div class="panel" id="s3-panel" style="left: 110px">
+            <div class="cam" id="s3-cam"><img src="assets/img/prova_v1.jpg" alt="" /></div>
+            <div class="bracket" id="s3-bracket"></div>
+            <div class="tag red" id="s3-tag">NÃO DETECTADO</div>
+            <div class="corner tl" style="left: 14px; top: 14px"></div>
+            <div class="corner tr" style="right: 14px; top: 14px"></div>
+            <div class="corner bl" style="left: 14px; bottom: 14px"></div>
+            <div class="corner br" style="right: 14px; bottom: 14px"></div>
+          </div>
+          <div class="panel-cap" id="s3-cap" style="left: 110px">diagnóstico · versão 1 · PUCPR</div>
+          <div class="col" id="s3-col" style="left: 1050px">
+            <div class="col-title display" id="s3-title">O teste</div>
+            <div class="col-sub" id="s3-sub">Copiamos um carro para fora das vagas.</div>
+            <div class="rows">
+              <div class="row" id="s3-row1">
+                <div class="row-label">Carro numa vaga livre</div>
+                <div class="row-val display">74%</div>
+              </div>
+              <div class="row" id="s3-row2">
+                <div class="row-label">Mesmo carro fora da vaga</div>
+                <div class="row-val display red-t">0,7%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ S4 — A correção ============ -->
+      <section id="s4" class="clip" data-start="10.93" data-duration="4.36" data-track-index="1">
+        <div class="scene-fg">
+          <div class="hud-label" id="s4-hud"><span class="dot green"></span>04 · A CORREÇÃO</div>
+          <div class="panel" id="s4-panel" style="left: 110px">
+            <div class="cam" id="s4-cam"><img src="assets/img/augment.jpg" alt="" /></div>
+            <div class="grid-ov" id="g13"></div>
+            <div class="grid-ov" id="g26"></div>
+            <div class="grid-chip" id="s4-chipbox">
+              <div id="s4-chip-a" data-layout-allow-overlap data-layout-allow-occlusion>GRADE 13×13</div>
+              <div class="chip-stack" id="s4-chip-b-wrap"><div id="s4-chip-b" class="grid-chip" style="left: 0; top: 0" data-layout-allow-overlap data-layout-allow-occlusion>GRADE 26×26</div></div>
+            </div>
+          </div>
+          <div class="panel-cap" id="s4-cap" style="left: 110px">amostra de treino com augmentation · v2</div>
+          <div class="col" id="s4-col" style="left: 1050px">
+            <div class="col-title display" id="s4-title"><span class="line">Versão 2:</span><span class="line green-t">sem decoreba</span></div>
+            <div class="fixes">
+              <div class="fix" id="s4-fix1"><span class="fix-i">01</span><span class="fix-t">Grade 13×13 → 26×26</span></div>
+              <div class="fix" id="s4-fix2"><span class="fix-i">02</span><span class="fix-t">Âncoras por k-means</span></div>
+              <div class="fix" id="s4-fix3"><span class="fix-i">03</span><span class="fix-t">Augmentation anti-decoreba</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ S5 — A reabilitação ============ -->
+      <section id="s5" class="clip" data-start="15.29" data-duration="4.37" data-track-index="1">
+        <div class="scene-fg">
+          <div class="hud-label" id="s5-hud"><span class="dot green"></span>05 · A REABILITAÇÃO</div>
+          <div class="col" id="s5-col" style="left: 110px">
+            <div class="col-title display" id="s5-title" style="font-size: 104px; white-space: nowrap">Carro fora da vaga</div>
+            <div class="col-sub" id="s5-sub">Mesmo teste, versão 2.</div>
+            <div id="s5-before">antes: 0,7% →</div>
+            <span id="s5-num" class="display">0,7%</span>
+            <div id="s5-recall">Recall em estacionamento nunca visto: <b>96,97%</b></div>
+          </div>
+          <div class="panel" id="s5-panel" style="left: 950px">
+            <div class="cam" id="s5-cam"><img src="assets/img/prova_v2.jpg" alt="" /></div>
+            <div class="bracket ok" id="s5-bracket"></div>
+            <div class="tag green" id="s5-tag">DETECTADO</div>
+            <div class="corner tl" style="left: 14px; top: 14px"></div>
+            <div class="corner tr" style="right: 14px; top: 14px"></div>
+            <div class="corner bl" style="left: 14px; bottom: 14px"></div>
+            <div class="corner br" style="right: 14px; bottom: 14px"></div>
+          </div>
+          <div class="panel-cap" id="s5-cap" style="left: 950px">diagnóstico · v2 · época 10 · UFPR05, fora do treino</div>
+        </div>
+      </section>
+
+      <!-- ============ S6 — Punchline + end card ============ -->
+      <section id="s6" class="clip" data-start="19.66" data-duration="5.14" data-track-index="1">
+        <div class="scene-bg">
+          <div id="s6-photo-wrap"><img src="assets/img/outro_ufpr05.jpg" alt="" /></div>
+          <div class="shade-strong"></div>
+        </div>
+        <div class="scene-fg">
+          <div class="hud-label" id="s6-hud"><span class="dot green"></span>06 · VEREDITO</div>
+          <div class="s6-block">
+            <div class="punch display" id="s6-l1">Agora ele vê <span class="green-t">carros.</span></div>
+            <div class="punch display" id="s6-l2">Não <span class="strike-wrap red-t">vagas.<span id="s6-strike"></span></span></div>
+            <div id="s6-rule"></div>
+            <div class="endcard" id="s6-end">
+              <div id="s6-name" class="display">YOLO-lite</div>
+              <div class="end-meta">
+                <div id="s6-meta">1,4M parâmetros · treinado do zero · PKLot</div>
+                <div id="s6-tcc">TCC · Detecção de ocupação de vagas com CNNs</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ HUD (persistent) ============ -->
+      <div id="hud" class="clip" data-start="0" data-duration="24.8" data-track-index="2">
+        <div class="hud-right"><span>YOLO-lite · PKLot</span><span id="hud-time">00.00s</span></div>
+        <div class="progress">
+          <div id="progress-fill"></div>
+          <div class="tick" style="left: 13.19%"></div>
+          <div class="tick" style="left: 24.19%"></div>
+          <div class="tick" style="left: 44.07%"></div>
+          <div class="tick" style="left: 61.65%"></div>
+          <div class="tick" style="left: 79.27%"></div>
+        </div>
+      </div>
+
+      <!-- ============ audio ============ -->
+      <audio id="bg-music" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3" data-start="0" data-duration="24.8" data-track-index="10" data-volume="0.35" data-fade-out="1.2"></audio>
+      <audio id="sfx-land" src="assets/sfx/impact/impactSoft_medium_001.ogg" data-start="1.42" data-duration="0.18" data-track-index="11" data-volume="0.7"></audio>
+      <audio id="sfx-glitch" src="assets/sfx/interface/glitch_002.ogg" data-start="3.27" data-duration="0.03" data-track-index="12" data-volume="0.55"></audio>
+      <audio id="sfx-stamp" src="assets/sfx/impact/impactSoft_heavy_003.ogg" data-start="3.4" data-duration="0.54" data-track-index="13" data-volume="0.85"></audio>
+      <audio id="sfx-row1" src="assets/sfx/interface/drop_001.ogg" data-start="7.38" data-duration="0.11" data-track-index="14" data-volume="0.6"></audio>
+      <audio id="sfx-row2" src="assets/sfx/impact/impactSoft_medium_004.ogg" data-start="8.72" data-duration="0.15" data-track-index="15" data-volume="0.8"></audio>
+      <audio id="sfx-fix1" src="assets/sfx/interface/drop_002.ogg" data-start="12" data-duration="0.19" data-track-index="16" data-volume="0.6"></audio>
+      <audio id="sfx-fix2" src="assets/sfx/interface/drop_003.ogg" data-start="13.09" data-duration="0.19" data-track-index="17" data-volume="0.6"></audio>
+      <audio id="sfx-fix3" src="assets/sfx/interface/drop_001.ogg" data-start="14.18" data-duration="0.11" data-track-index="18" data-volume="0.6"></audio>
+      <audio id="sfx-detect" src="assets/sfx/ui/click2.ogg" data-start="16.9" data-duration="0.06" data-track-index="19" data-volume="0.6"></audio>
+      <audio id="sfx-success" src="assets/sfx/impact/impactBell_heavy_000.ogg" data-start="17.45" data-duration="1.48" data-track-index="20" data-volume="0.7"></audio>
+      <audio id="sfx-end" src="assets/sfx/impact/impactBell_heavy_003.ogg" data-start="21.84" data-duration="0.65" data-track-index="21" data-volume="0.65"></audio>
+    </div>
+
+    <script>
+      // ---------------------------------------------------------------
+      // Geometry for the forensic zooms (panel = 860px, source images 832px).
+      // Boxes measured from the diagnostic JPGs (green = pasted car).
+      // ---------------------------------------------------------------
+      const PANEL = 860;
+      const K = PANEL / 832;
+
+      function camFor(cx, cy, S) {
+        // origin 0 0: screen = T + S * p. Center target, then clamp so the image still covers the panel.
+        const px = cx * K;
+        const py = cy * K;
+        const clamp = (v) => Math.max(PANEL - S * PANEL, Math.min(0, v));
+        return { x: clamp(PANEL / 2 - S * px), y: clamp(PANEL / 2 - S * py), scale: S };
+      }
+      function boxOnScreen(cam, x1, y1, x2, y2, pad) {
+        return {
+          left: cam.x + cam.scale * x1 * K - pad,
+          top: cam.y + cam.scale * y1 * K - pad,
+          width: cam.scale * (x2 - x1) * K + pad * 2,
+          height: cam.scale * (y2 - y1) * K + pad * 2,
+        };
+      }
+      function place(id, r) {
+        const el = document.getElementById(id);
+        el.style.left = r.left + "px";
+        el.style.top = r.top + "px";
+        if (r.width !== undefined) el.style.width = r.width + "px";
+        if (r.height !== undefined) el.style.height = r.height + "px";
+      }
+
+      // v1: pasted car at x 28–73, y 204–277 (no detection on it)
+      const CAM3 = camFor(50.5, 240.5, 2.0);
+      const B3 = boxOnScreen(CAM3, 28, 204, 73, 277, 12);
+      place("s3-bracket", B3);
+      place("s3-tag", { left: B3.left + B3.width + 22, top: B3.top + B3.height / 2 - 26 });
+
+      // v2: pasted car at x 696–755, y 682–735, detection box ~ x 685–762, y 660–768
+      const CAM5 = camFor(725.5, 708.5, 2.0);
+      const B5 = boxOnScreen(CAM5, 685, 660, 762, 768, 10);
+      place("s5-bracket", B5);
+      place("s5-tag", { left: B5.left - 22 - 214, top: B5.top + B5.height / 2 - 26 });
+
+      const fmt = (v, d) => v.toFixed(d).replace(".", ",") + "%";
+
+      const tl = gsap.timeline({ paused: true });
+
+      // ---------------- background: slow drift + red→green handoff ----------------
+      tl.fromTo("#grid", { y: 0 }, { y: 41.54 * 2, duration: 24.8, ease: "none" }, 0);
+      tl.fromTo("#glow-wrap", { x: 0, y: 0 }, { x: -120, y: 40, duration: 24.8, ease: "sine.inOut" }, 0);
+      tl.to("#glow-red", { opacity: 0, duration: 0.6, ease: "power2.inOut" }, 10.93);
+      tl.to("#glow-green", { opacity: 1, duration: 0.6, ease: "power2.inOut" }, 10.93);
+      tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: 24.8, ease: "none" }, 0);
+      tl.to("#progress-fill", { backgroundColor: "#00dd40", duration: 0.5 }, 10.93);
+
+      // ---------------- S1 — O número bonito (0 → 3.27) ----------------
+      tl.fromTo("#s1-photo-wrap", { scale: 1.0 }, { scale: 1.07, duration: 3.27, ease: "none" }, 0);
+      tl.fromTo("#s1-hud", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, 0.05);
+      tl.fromTo("#s1-kicker", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.1);
+      const s1 = { v: 0 };
+      const s1El = document.getElementById("s1-num");
+      tl.to(
+        s1,
+        {
+          v: 90.66,
+          duration: 1.1,
+          ease: "power2.out",
+          onUpdate: () => {
+            s1El.textContent = fmt(s1.v, 2);
+          },
+        },
+        0.32,
+      );
+      tl.fromTo("#s1-num", { opacity: 0, scale: 0.82 }, { opacity: 1, scale: 1, duration: 1.1, ease: "power2.out" }, 0.32);
+      tl.fromTo("#s1-cap", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 1.3);
+
+      // ---------------- S2 — A acusação (3.27 → 6.00) ----------------
+      // slice-glitch on the ghost number: deterministic offsets, quantized
+      const jitter = [34, -52, 18, -26, 60, -12, 8, 0];
+      jitter.forEach((dx, i) => {
+        tl.set("#s2-ghost", { x: dx, skewX: i % 2 ? -6 : 6, opacity: i % 2 ? 0.5 : 1 }, 3.27 + i * 0.035);
+      });
+      tl.set("#s2-ghost", { skewX: 0, opacity: 1 }, 3.27 + jitter.length * 0.035);
+      tl.fromTo("#s2-ghost", { scale: 1 }, { scale: 1.05, duration: 2.73, ease: "none" }, 3.27);
+      tl.fromTo("#s2-hud", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 3.3);
+      tl.fromTo(
+        "#s2-stamp",
+        { opacity: 0, scale: 1.45, rotation: -8 },
+        { opacity: 1, scale: 1, rotation: -3, duration: 0.32, ease: "expo.in" },
+        3.4,
+      );
+      tl.to("#s2-stamp", { x: 8, duration: 0.05, repeat: 3, yoyo: true, ease: "none" }, 3.72);
+      tl.fromTo("#s2-sub", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 3.92);
+
+      // ---------------- S3 — A prova (6.00 → 10.93) ----------------
+      tl.fromTo("#s3-hud", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 6.0);
+      tl.fromTo("#s3-panel", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" }, 6.0);
+      tl.fromTo("#s3-cap", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 6.25);
+      tl.fromTo("#s3-title", { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, 6.08);
+      tl.fromTo("#s3-sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 6.35);
+      tl.fromTo("#s3-cam", { x: 0, y: 0, scale: 1 }, { x: CAM3.x, y: CAM3.y, scale: CAM3.scale, duration: 1.4, ease: "power3.inOut" }, 6.85);
+      tl.fromTo("#s3-row1", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.6)" }, 7.4);
+      // beat-locked: 8.74s (strong cue) — the 0,7% line and the red bracket land together
+      tl.fromTo("#s3-row2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.6)" }, 8.74);
+      tl.fromTo("#s3-bracket", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "expo.out" }, 8.74);
+      tl.fromTo("#s3-tag", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 8.86);
+
+      // ---------------- S4 — A correção (10.93 → 15.29) ----------------
+      tl.fromTo("#s4-hud", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 10.93);
+      tl.fromTo("#s4-panel", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 10.93);
+      tl.fromTo("#s4-cam", { scale: 1.0 }, { scale: 1.05, duration: 4.36, ease: "none" }, 10.93);
+      tl.fromTo("#s4-cap", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 11.2);
+      tl.fromTo("#s4-title", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 11.0);
+      tl.fromTo("#g13", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 11.15);
+      tl.set("#g26", { clipPath: "inset(0% 0% 100% 0%)" }, 0);
+      tl.set("#s4-chip-b-wrap", { opacity: 0 }, 0);
+      // beat-grid: fix 1 at 12.02s, fix 2 at 13.11s (strong cue), fix 3 at 14.20s — every other beat (~1.1s) for reading time
+      tl.fromTo("#s4-fix1", { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 12.02);
+      tl.to("#g26", { clipPath: "inset(0% 0% 0% 0%)", duration: 0.6, ease: "power2.inOut" }, 12.02);
+      tl.to("#g13", { opacity: 0.35, duration: 0.6 }, 12.02);
+      tl.to("#s4-chip-b-wrap", { opacity: 1, duration: 0.2 }, 12.3);
+      tl.fromTo("#s4-fix2", { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 13.11);
+      tl.fromTo("#s4-fix3", { opacity: 0, x: 50 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 14.2);
+
+      // ---------------- S5 — A reabilitação (15.29 → 19.66) ----------------
+      tl.fromTo("#s5-hud", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 15.29);
+      tl.fromTo("#s5-panel", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" }, 15.29);
+      tl.fromTo("#s5-cap", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 15.5);
+      tl.fromTo("#s5-title", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, 15.35);
+      tl.fromTo("#s5-sub", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 15.6);
+      tl.fromTo("#s5-before", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 15.8);
+      tl.fromTo("#s5-num", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 15.8);
+      tl.set("#s5-num", { color: "#ff2020" }, 0);
+      tl.fromTo("#s5-cam", { x: 0, y: 0, scale: 1 }, { x: CAM5.x, y: CAM5.y, scale: CAM5.scale, duration: 1.2, ease: "power3.inOut" }, 15.65);
+      tl.fromTo("#s5-bracket", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "expo.out" }, 16.9);
+      tl.fromTo("#s5-tag", { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 17.0);
+      const s5 = { v: 0.7 };
+      const s5El = document.getElementById("s5-num");
+      // beat-locked: 17.47s (strong cue) — the count lands on 75,6% here
+      tl.to(
+        s5,
+        {
+          v: 75.6,
+          duration: 0.85,
+          ease: "power2.out",
+          onUpdate: () => {
+            s5El.textContent = fmt(s5.v, 1);
+          },
+        },
+        16.62,
+      );
+      tl.to("#s5-num", { color: "#00dd40", duration: 0.85, ease: "power2.out" }, 16.62);
+      tl.to("#s5-num", { scale: 1.06, duration: 0.18, ease: "power2.out", yoyo: true, repeat: 1 }, 17.47);
+      tl.fromTo("#s5-recall", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 17.8);
+
+      // ---------------- S6 — Punchline + end card (19.66 → 24.8) ----------------
+      tl.fromTo("#s6-photo-wrap", { scale: 1.08 }, { scale: 1.0, duration: 5.14, ease: "none" }, 19.66);
+      tl.fromTo("#s6-hud", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 19.66);
+      tl.fromTo("#s6-l1", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 19.7);
+      tl.fromTo("#s6-l2", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 20.2);
+      tl.fromTo("#s6-strike", { scaleX: 0 }, { scaleX: 1, duration: 0.35, ease: "power4.out" }, 20.75);
+      tl.fromTo("#s6-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power3.inOut" }, 21.6);
+      tl.fromTo("#s6-name", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.4)" }, 21.84);
+      tl.fromTo("#s6-meta", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 22.05);
+      tl.fromTo("#s6-tcc", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 22.25);
+
+      // ---------------- audio-reactive: grid + glow breathe with the bed; HUD clock ----------------
+      const AD = window.AUDIO_DATA;
+      const gridEl = document.getElementById("grid");
+      const glowEl = document.getElementById("glow-wrap");
+      const vigEl = document.getElementById("vignette");
+      const timeEl = document.getElementById("hud-time");
+      const FRAMES = Math.floor(24.8 * AD.fps);
+      for (let f = 0; f < FRAMES; f++) {
+        const i = Math.min(f, AD.rms.length - 1);
+        const bass = AD.bass[i];
+        const rms = AD.rms[i];
+        const t = f / AD.fps;
+        tl.call(
+          () => {
+            gridEl.style.opacity = (0.55 + 0.45 * bass).toFixed(3);
+            glowEl.style.opacity = (0.7 + 0.3 * rms).toFixed(3);
+            vigEl.style.opacity = (0.85 + 0.15 * (1 - rms)).toFixed(3);
+            timeEl.textContent = t.toFixed(2).padStart(5, "0") + "s";
+          },
+          [],
+          t,
+        );
+      }
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

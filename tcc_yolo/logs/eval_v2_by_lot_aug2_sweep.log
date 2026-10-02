@@ -1,0 +1,17 @@
+Avaliando 4152 imagens do split 'by_lot' (holdout de teste).
+
+=== Detecção (espaço 416x416) ===
+AP@IoU=0.5: 0.5957
+
+=== Mapeamento espacial Ocupado/Livre (IoU >= 0.3) ===
+Matriz de confusão: {'TP': 93700, 'TN': 67937, 'FP': 717, 'FN': 3726}
+Precisão: 0.9924 | Recall: 0.9618 | F1: 0.9768 | Acurácia: 0.9732
+
+=== Sensibilidade ao limiar de confiança (IoU espacial >= 0.3) ===
+| conf | Precisão | Recall | F1 | Acurácia |
+|---|---|---|---|---|
+| 0.10 | 0.9850 | 0.9845 | 0.9848 | 0.9821 |
+| 0.20 | 0.9898 | 0.9737 | 0.9817 | 0.9787 |
+| 0.30 | 0.9924 | 0.9618 | 0.9768 | 0.9732 |
+| 0.40 | 0.9939 | 0.9473 | 0.9701 | 0.9657 |
+| 0.50 | 0.9947 | 0.9289 | 0.9607 | 0.9554 |

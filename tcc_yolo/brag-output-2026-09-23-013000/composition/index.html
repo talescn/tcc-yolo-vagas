@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>TCC — Detecção de vagas com CNNs</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/demo-data.js"></script>
+    <style>
+      :root {
+        --paper: #f5f3ee;
+        --ink: #1c2331;
+        --muted: #5b6270;
+        --rule: #cfc9bc;
+        --navy: #1f3a5f;
+        --occ: #c62828;
+        --free: #2e7d32;
+        --det: #1565c0;
+        --serif: "EB Garamond", "Garamond", serif;
+        --sans: "Roboto", "Helvetica Neue", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+      .inner {
+        position: absolute;
+        inset: 0;
+      }
+      .serif {
+        font-family: var(--serif);
+      }
+      .occ-t {
+        color: var(--occ);
+      }
+      .free-t {
+        color: var(--free);
+      }
+
+      /* ---------- page chrome (slides 2–6) ---------- */
+      .hdr {
+        position: absolute;
+        top: 46px;
+        font-size: 24px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .hdr.l {
+        left: 110px;
+      }
+      .hdr.r {
+        right: 110px;
+        color: var(--navy);
+        font-weight: 700;
+      }
+      .rule-top,
+      .rule-bot {
+        position: absolute;
+        left: 110px;
+        width: 1700px;
+        height: 2px;
+        background: var(--rule);
+      }
+      .rule-top {
+        top: 96px;
+      }
+      .rule-bot {
+        top: 1000px;
+      }
+      .ftr {
+        position: absolute;
+        top: 1018px;
+        font-size: 24px;
+        color: var(--muted);
+      }
+      .ftr.l {
+        left: 110px;
+      }
+      .ftr.r {
+        right: 110px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- section headings ---------- */
+      .sec {
+        position: absolute;
+        left: 110px;
+        top: 138px;
+      }
+      .sec-k {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--navy);
+      }
+      .sec-h {
+        margin-top: 6px;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 66px;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
+      /* ---------- figures ---------- */
+      .fig {
+        position: absolute;
+        overflow: hidden;
+        border: 2px solid rgba(28, 35, 49, 0.25);
+        background: #ddd;
+      }
+      .fig img,
+      .fig svg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .cap {
+        position: absolute;
+        font-size: 24px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .cap b {
+        color: var(--ink);
+      }
+
+      /* ---------- S1 title ---------- */
+      .title-block {
+        position: absolute;
+        left: 110px;
+        top: 0;
+        width: 1640px;
+        height: 1080px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      #t-kicker {
+        font-size: 28px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+      .accent-rule {
+        margin-top: 26px;
+        width: 140px;
+        height: 5px;
+        background: var(--navy);
+        transform-origin: 0 50%;
+      }
+      #t-title {
+        margin-top: 34px;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 74px;
+        line-height: 1.14;
+        max-width: 1600px;
+      }
+      #t-sub {
+        margin-top: 26px;
+        font-family: var(--serif);
+        font-size: 52px;
+        color: var(--navy);
+      }
+      #t-top {
+        position: absolute;
+        left: 110px;
+        top: 46px;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--navy);
+      }
+
+      /* ---------- S2 problem ---------- */
+      .bullets {
+        position: absolute;
+        left: 110px;
+        top: 330px;
+        width: 720px;
+        display: flex;
+        flex-direction: column;
+        gap: 38px;
+      }
+      .bl {
+        display: flex;
+        gap: 22px;
+      }
+      .bl-dot {
+        flex: none;
+        display: block;
+        width: 14px;
+        height: 14px;
+        margin-top: 18px;
+        background: var(--navy);
+      }
+      .bl-t {
+        font-family: var(--serif);
+        font-size: 38px;
+        line-height: 1.28;
+      }
+      .cite {
+        display: block;
+        margin-top: 6px;
+        font-family: var(--sans);
+        font-size: 24px;
+        color: var(--muted);
+      }
+      .chip {
+        position: absolute;
+        left: 18px;
+        top: 18px;
+        padding: 10px 16px;
+        background: rgba(245, 243, 238, 0.95);
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      /* ---------- S3 timeline ---------- */
+      .tl-line {
+        position: absolute;
+        left: 260px;
+        top: 518px;
+        width: 1400px;
+        height: 4px;
+        background: var(--navy);
+        transform-origin: 0 50%;
+      }
+      .node {
+        position: absolute;
+        top: 0;
+        width: 300px;
+        text-align: center;
+      }
+      .node-year {
+        position: absolute;
+        top: 438px;
+        left: 0;
+        width: 300px;
+        font-size: 30px;
+        font-weight: 700;
+        color: var(--navy);
+      }
+      .node-dot {
+        position: absolute;
+        top: 507px;
+        left: 137px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 5px solid var(--navy);
+      }
+      .node.hl .node-dot {
+        background: var(--navy);
+      }
+      .node-name {
+        position: absolute;
+        top: 556px;
+        left: 0;
+        width: 300px;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 40px;
+        line-height: 1.2;
+      }
+      .node-ref {
+        position: absolute;
+        top: 614px;
+        left: 0;
+        width: 300px;
+        font-size: 22px;
+        color: var(--muted);
+      }
+      #s3-stmt {
+        position: absolute;
+        left: 110px;
+        top: 760px;
+        font-family: var(--serif);
+        font-size: 44px;
+        font-style: italic;
+        color: var(--navy);
+      }
+
+      /* ---------- S4 architecture ---------- */
+      .box {
+        position: absolute;
+        top: 380px;
+        width: 350px;
+        height: 250px;
+        padding: 26px 28px;
+        background: #fffdf8;
+        border: 2px solid var(--rule);
+        border-top: 6px solid var(--navy);
+      }
+      .box-n {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--navy);
+      }
+      .box-t {
+        margin-top: 8px;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 46px;
+        line-height: 1.15;
+      }
+      .box-d {
+        margin-top: 12px;
+        font-size: 26px;
+        line-height: 1.35;
+        color: var(--muted);
+      }
+      .arrow {
+        position: absolute;
+        top: 485px;
+        width: 60px;
+        height: 40px;
+      }
+      #s4-note {
+        position: absolute;
+        left: 170px;
+        top: 700px;
+        width: 1580px;
+        padding: 26px 34px;
+        background: rgba(31, 58, 95, 0.08);
+        font-size: 30px;
+        line-height: 1.4;
+      }
+      #s4-note b {
+        color: var(--navy);
+      }
+
+      /* ---------- S5 how it works ---------- */
+      .steps5 {
+        position: absolute;
+        left: 1230px;
+        top: 330px;
+        width: 580px;
+      }
+      .st {
+        display: flex;
+        gap: 18px;
+        align-items: baseline;
+        font-size: 30px;
+        line-height: 1.6;
+      }
+      .st-n {
+        font-weight: 700;
+        color: var(--navy);
+        width: 30px;
+      }
+      #iou-svg {
+        position: absolute;
+        left: 1230px;
+        top: 500px;
+        width: 580px;
+        height: 210px;
+        overflow: visible;
+      }
+      #iou-f {
+        position: absolute;
+        left: 1230px;
+        top: 722px;
+        font-family: var(--serif);
+        font-size: 40px;
+        white-space: nowrap;
+      }
+      .rl {
+        position: absolute;
+        left: 1230px;
+        font-size: 30px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      #counts {
+        position: absolute;
+        left: 1230px;
+        top: 908px;
+        display: flex;
+        gap: 34px;
+        font-size: 30px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .ci {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .sq {
+        display: block;
+        width: 20px;
+        height: 20px;
+      }
+
+      /* ---------- S6 validation ---------- */
+      .vt {
+        position: absolute;
+        top: 320px;
+        width: 540px;
+      }
+      .vt .fig {
+        position: relative;
+        width: 540px;
+        height: 304px;
+      }
+      .vt-cap {
+        margin-top: 14px;
+        font-family: var(--serif);
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .vt-n {
+        margin-top: 2px;
+        font-size: 24px;
+        color: var(--muted);
+      }
+      #metrics {
+        position: absolute;
+        left: 110px;
+        top: 780px;
+      }
+      #metrics-k {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--navy);
+      }
+      #metrics-v {
+        margin-top: 8px;
+        font-family: var(--serif);
+        font-size: 42px;
+        white-space: nowrap;
+      }
+
+      /* ---------- S7 closing ---------- */
+      .close-block {
+        position: absolute;
+        left: 110px;
+        top: 0;
+        width: 1640px;
+        height: 1080px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      #c-line {
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 96px;
+        line-height: 1.12;
+        max-width: 1400px;
+      }
+      #c-title {
+        margin-top: 34px;
+        max-width: 1500px;
+        font-size: 28px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+      #c-inst {
+        margin-top: 22px;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--navy);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="57.2" data-width="1920" data-height="1080">
+      <!-- ============ page chrome for slides 2–6 ============ -->
+      <div id="chrome" class="clip" data-start="8.5" data-duration="44.5" data-track-index="0" style="z-index: 1">
+        <div class="hdr l">Trabalho de Conclusão de Curso</div>
+        <div class="rule-top"></div>
+        <div class="rule-bot"></div>
+        <div class="ftr l">Ciência da Computação · Unianchieta</div>
+      </div>
+
+      <!-- ============ 1 — Título (0 → 8.5) ============ -->
+      <section id="s1" class="clip" data-start="0" data-duration="8.5" data-track-index="1" style="z-index: 2">
+        <div class="inner" id="s1-in">
+          <div id="t-top">Trabalho de Conclusão de Curso</div>
+          <div class="title-block">
+            <div id="t-kicker">Ciência da Computação · Unianchieta</div>
+            <div class="accent-rule" id="t-rule"></div>
+            <div id="t-title">
+              Sistema de Detecção e Classificação de Padrões Baseado em Redes Neurais Convolucionais e Análise de Imagens Aéreas
+            </div>
+            <div id="t-sub">Um Estudo de Caso na Ocupação de Vagas</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 2 — Introdução (8.5 → 18.4) ============ -->
+      <section id="s2" class="clip" data-start="8.5" data-duration="9.9" data-track-index="1" style="z-index: 2">
+        <div class="inner" id="s2-in">
+          <div class="hdr r">1 · Introdução</div>
+          <div class="ftr r">2 / 7</div>
+          <div class="sec">
+            <div class="sec-k">1 · Introdução</div>
+            <div class="sec-h">O problema: um sensor por vaga</div>
+          </div>
+          <div class="bullets">
+            <div class="bl" id="b1">
+              <span class="bl-dot"></span>
+              <div class="bl-t">Sensores físicos em cada vaga: laços indutivos, ultrassônicos ou magnéticos.</div>
+            </div>
+            <div class="bl" id="b2">
+              <span class="bl-dot"></span>
+              <div class="bl-t">Alto custo de implantação e manutenção.<span class="cite">(ALMEIDA et al., 2015)</span></div>
+            </div>
+            <div class="bl" id="b3">
+              <span class="bl-dot"></span>
+              <div class="bl-t">Motoristas circulando em busca de vaga.<span class="cite">(SHOUP, 2006)</span></div>
+            </div>
+          </div>
+          <div class="fig" id="fig1" style="left: 900px; top: 330px; width: 910px; height: 512px">
+            <img src="assets/img/fig1_ufpr04.jpg" alt="" />
+            <svg id="sensors-svg" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="chip" id="fig1-chip">28 vagas · 28 sensores</div>
+          </div>
+          <div class="cap" id="cap1" style="left: 900px; top: 858px; width: 910px">
+            <b>Figura 1</b> — Abordagem tradicional: um sensor por vaga. Fonte: adaptado de PKLot (ALMEIDA et al., 2015).
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3 — Estado da arte (18.4 → 25.4) ============ -->
+      <section id="s3" class="clip" data-start="18.4" data-duration="7" data-track-index="1" style="z-index: 2">
+        <div class="inner" id="s3-in">
+          <div class="hdr r">1 · Introdução</div>
+          <div class="ftr r">3 / 7</div>
+          <div class="sec">
+            <div class="sec-k">1 · Introdução</div>
+            <div class="sec-h">Das técnicas manuais às redes convolucionais</div>
+          </div>
+          <div class="tl-line" id="tl-line"></div>
+          <div class="node" id="n1" style="left: 110px">
+            <div class="node-year">1960–1980</div>
+            <div class="node-dot"></div>
+            <div class="node-name">Filtros manuais</div>
+            <div class="node-ref">Sobel, Canny</div>
+          </div>
+          <div class="node" id="n2" style="left: 390px">
+            <div class="node-year">1998</div>
+            <div class="node-dot"></div>
+            <div class="node-name">LeNet-5</div>
+            <div class="node-ref">LECUN et al.</div>
+          </div>
+          <div class="node" id="n3" style="left: 670px">
+            <div class="node-year">2012</div>
+            <div class="node-dot"></div>
+            <div class="node-name">AlexNet</div>
+            <div class="node-ref">KRIZHEVSKY et al.</div>
+          </div>
+          <div class="node" id="n4" style="left: 950px">
+            <div class="node-year">2014</div>
+            <div class="node-dot"></div>
+            <div class="node-name">R-CNN</div>
+            <div class="node-ref">GIRSHICK et al.</div>
+          </div>
+          <div class="node" id="n5" style="left: 1230px">
+            <div class="node-year">2015</div>
+            <div class="node-dot"></div>
+            <div class="node-name">Faster R-CNN</div>
+            <div class="node-ref">REN et al.</div>
+          </div>
+          <div class="node hl" id="n6" style="left: 1510px">
+            <div class="node-year">2016</div>
+            <div class="node-dot"></div>
+            <div class="node-name">YOLO · SSD</div>
+            <div class="node-ref">REDMON et al.; LIU et al.</div>
+          </div>
+          <div id="s3-stmt">Uma única câmera pode monitorar dezenas de vagas.</div>
+        </div>
+      </section>
+
+      <!-- ============ 4 — Proposta (25.4 → 31.4) ============ -->
+      <section id="s4" class="clip" data-start="25.4" data-duration="6" data-track-index="1" style="z-index: 2">
+        <div class="inner" id="s4-in">
+          <div class="hdr r">2 · Proposta</div>
+          <div class="ftr r">4 / 7</div>
+          <div class="sec">
+            <div class="sec-k">2 · Proposta</div>
+            <div class="sec-h">Arquitetura proposta</div>
+          </div>
+          <div class="box" id="bx1" style="left: 170px">
+            <div class="box-n">01</div>
+            <div class="box-t">Imagem aérea</div>
+            <div class="box-d">Câmera elevada ou drone</div>
+          </div>
+          <div class="box" id="bx2" style="left: 580px">
+            <div class="box-n">02</div>
+            <div class="box-t">CNN</div>
+            <div class="box-d">Detecção de veículos, treinada do zero</div>
+          </div>
+          <div class="box" id="bx3" style="left: 990px">
+            <div class="box-n">03</div>
+            <div class="box-t">Mapeamento</div>
+            <div class="box-d">IoU entre detecção e polígono da vaga</div>
+          </div>
+          <div class="box" id="bx4" style="left: 1400px">
+            <div class="box-n">04</div>
+            <div class="box-t">Classificação</div>
+            <div class="box-d">Vaga <span class="free-t">livre</span> ou <span class="occ-t">ocupada</span></div>
+          </div>
+          <svg class="arrow" id="ar1" style="left: 520px" viewBox="0 0 60 40"><path d="M6 20 H48 M36 8 L50 20 L36 32" fill="none" stroke="#1f3a5f" stroke-width="4" /></svg>
+          <svg class="arrow" id="ar2" style="left: 930px" viewBox="0 0 60 40"><path d="M6 20 H48 M36 8 L50 20 L36 32" fill="none" stroke="#1f3a5f" stroke-width="4" /></svg>
+          <svg class="arrow" id="ar3" style="left: 1340px" viewBox="0 0 60 40"><path d="M6 20 H48 M36 8 L50 20 L36 32" fill="none" stroke="#1f3a5f" stroke-width="4" /></svg>
+          <div id="s4-note">
+            <b>Restrição do projeto:</b> nenhum modelo pré-treinado. A rede convolucional é treinada do zero no conjunto de dados PKLot.
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 5 — Funcionamento (31.4 → 44.2) ============ -->
+      <section id="s5" class="clip" data-start="31.4" data-duration="12.8" data-track-index="1" style="z-index: 2">
+        <div class="inner" id="s5-in">
+          <div class="hdr r">3 · Funcionamento</div>
+          <div class="ftr r">5 / 7</div>
+          <div class="sec">
+            <div class="sec-k">3 · Funcionamento</div>
+            <div class="sec-h">Detecção e mapeamento espacial</div>
+          </div>
+          <div class="fig" id="fig2" style="left: 110px; top: 320px; width: 1040px; height: 585px">
+            <img src="assets/img/demo_ufpr04.jpg" alt="" />
+            <svg id="ov" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+              <g id="g-spots"></g>
+              <g id="g-dets"></g>
+            </svg>
+          </div>
+          <div class="cap" id="cap2" style="left: 110px; top: 918px; width: 1040px">
+            <b>Figura 2</b> — Detecções do modelo (azul) e classificação das vagas por IoU. UFPR04, PKLot.
+          </div>
+          <div class="steps5">
+            <div class="st" id="st1"><span class="st-n">1</span><span>Detecção dos veículos</span></div>
+            <div class="st" id="st2"><span class="st-n">2</span><span>Comparação com a vaga</span></div>
+            <div class="st" id="st3"><span class="st-n">3</span><span>Vaga livre ou ocupada</span></div>
+          </div>
+          <svg id="iou-svg" viewBox="0 0 580 210" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="10" height="10" fill="rgba(31,58,95,0.12)" />
+                <line x1="0" y1="0" x2="0" y2="10" stroke="#1f3a5f" stroke-width="3" />
+              </pattern>
+            </defs>
+            <rect x="10" y="20" width="300" height="160" fill="none" stroke="#1c2331" stroke-width="3" stroke-dasharray="10 7" />
+            <rect id="iou-b" style="opacity: 0" x="170" y="60" width="300" height="140" fill="rgba(21,101,192,0.08)" stroke="#1565c0" stroke-width="4" />
+            <rect id="iou-i" style="opacity: 0" x="170" y="60" width="140" height="120" fill="url(#hatch)" />
+            <text x="22" y="52" font-family="Roboto, sans-serif" font-size="24" font-weight="700" fill="#1c2331">A · vaga</text>
+            <text x="480" y="196" font-family="Roboto, sans-serif" font-size="24" font-weight="700" fill="#1565c0">B · detecção</text>
+          </svg>
+          <div id="iou-f">IoU = interseção ÷ união</div>
+          <div class="rl" id="rl1" style="top: 790px">IoU acima de 0,3: <span class="occ-t">ocupada</span></div>
+          <div class="rl" id="rl2" style="top: 840px">IoU abaixo de 0,3: <span class="free-t">livre</span></div>
+          <div id="counts">
+            <div class="ci"><span class="sq" style="background: #2e7d32"></span><span id="n-free">12</span><span>livres</span></div>
+            <div class="ci"><span class="sq" style="background: #c62828"></span><span id="n-occ">16</span><span>ocupadas</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 6 — Validação (44.2 → 53.0) ============ -->
+      <section id="s6" class="clip" data-start="44.2" data-duration="8.8" data-track-index="1" style="z-index: 2">
+        <div class="inner" id="s6-in">
+          <div class="hdr r">4 · Validação</div>
+          <div class="ftr r">6 / 7</div>
+          <div class="sec">
+            <div class="sec-k">4 · Validação</div>
+            <div class="sec-h">Avaliação no conjunto de dados PKLot</div>
+          </div>
+          <div class="vt" id="vt1" style="left: 110px">
+            <div class="fig"><img src="assets/img/tile_sol.jpg" alt="" /></div>
+            <div class="vt-cap">(a) Sol</div>
+            <div class="vt-n">12 livres · 16 ocupadas</div>
+          </div>
+          <div class="vt" id="vt2" style="left: 690px">
+            <div class="fig"><img src="assets/img/tile_nublado.jpg" alt="" /></div>
+            <div class="vt-cap">(b) Nublado</div>
+            <div class="vt-n">14 livres · 14 ocupadas</div>
+          </div>
+          <div class="vt" id="vt3" style="left: 1270px">
+            <div class="fig"><img src="assets/img/tile_chuva.jpg" alt="" /></div>
+            <div class="vt-cap">(c) Chuva</div>
+            <div class="vt-n">18 livres · 10 ocupadas</div>
+          </div>
+          <div id="metrics">
+            <div id="metrics-k">Métricas de avaliação</div>
+            <div id="metrics-v">Matriz de confusão · Precisão · Recall · mAP · Tempo de inferência</div>
+          </div>
+          <div class="cap" id="cap3" style="left: 110px; top: 922px; width: 1700px">
+            <b>Figura 3</b> — Classificação do modelo sob diferentes condições climáticas. Fonte: PKLot (ALMEIDA et al., 2015).
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 7 — Encerramento (53.0 → 57.2) ============ -->
+      <section id="s7" class="clip" data-start="53" data-duration="4.2" data-track-index="1" style="z-index: 2">
+        <div class="inner" id="s7-in">
+          <div class="close-block">
+            <div id="c-line">Uma câmera, no lugar de dezenas de sensores.</div>
+            <div class="accent-rule" id="c-rule"></div>
+            <div id="c-title">
+              Sistema de Detecção e Classificação de Padrões Baseado em Redes Neurais Convolucionais e Análise de Imagens Aéreas: Um Estudo de Caso na Ocupação de Vagas
+            </div>
+            <div id="c-inst">Ciência da Computação · Unianchieta</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ audio: narration + quiet bed ============ -->
+      <audio id="narracao" src="assets/vo/narracao.wav" data-start="0" data-duration="57.2" data-track-index="10" data-volume="1"></audio>
+      <audio id="trilha" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3" data-start="0" data-duration="57.2" data-track-index="11" data-volume="0.12" data-fade-in="1.5" data-fade-out="2"></audio>
+    </div>
+
+    <script>
+      // ---------------------------------------------------------------
+      // Real data: PKLot spot annotation + detections from the group's model
+      // (checkpoint yolo_lite_by_weather_final.pt), image-pixel coordinates.
+      // ---------------------------------------------------------------
+      const NS = "http://www.w3.org/2000/svg";
+      const D = window.DEMO;
+      function svgEl(tag, attrs, parent) {
+        const el = document.createElementNS(NS, tag);
+        for (const k in attrs) el.setAttribute(k, attrs[k]);
+        parent.appendChild(el);
+        return el;
+      }
+      const rectAttrs = (b) => ({ x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] });
+      const order = D.spots.map((s, i) => i).sort((a, b) => D.spots[b].b[3] - D.spots[a].b[3]);
+
+      // Figure 1: one sensor per spot
+      const sensorsSvg = document.getElementById("sensors-svg");
+      const sensors = order.map((i) => {
+        const s = D.spots[i];
+        const g = svgEl("g", { transform: `translate(${(s.b[0] + s.b[2]) / 2} ${(s.b[1] + s.b[3]) / 2})` }, sensorsSvg);
+        svgEl("circle", { r: 14, fill: "#1f3a5f", stroke: "#ffffff", "stroke-width": 3 }, g);
+        svgEl("circle", { r: 5, fill: "#ffffff" }, g);
+        return g;
+      });
+
+      // Figure 2: spots (dashed → filled) + detections
+      const gSpots = document.getElementById("g-spots");
+      const gDets = document.getElementById("g-dets");
+      const fills = [];
+      const dashes = [];
+      const solids = [];
+      D.spots.forEach((s, i) => {
+        const col = s.occ ? "#e53935" : "#43a047";
+        fills[i] = svgEl("rect", Object.assign(rectAttrs(s.b), { fill: col, "fill-opacity": 0.4 }), gSpots);
+        dashes[i] = svgEl(
+          "rect",
+          Object.assign(rectAttrs(s.b), { fill: "none", stroke: "#ffffff", "stroke-width": 2.5, "stroke-dasharray": "8 6" }),
+          gSpots,
+        );
+        solids[i] = svgEl("rect", Object.assign(rectAttrs(s.b), { fill: "none", stroke: col, "stroke-width": 3 }), gSpots);
+      });
+      const dets = D.dets.map((b) =>
+        svgEl("rect", Object.assign(rectAttrs(b), { fill: "rgba(21,101,192,0.12)", stroke: "#1e88e5", "stroke-width": 3.5 }), gDets),
+      );
+      const detOrder = D.dets.map((b, i) => i).sort((a, b) => D.dets[b][3] - D.dets[a][3]);
+
+      const tl = gsap.timeline({ paused: true });
+      const up = (sel, at, dy = 24, dur = 0.6) =>
+        tl.fromTo(sel, { opacity: 0, y: dy }, { opacity: 1, y: 0, duration: dur, ease: "power2.out" }, at);
+      const fadeIn = (sel, at, dur = 0.5) => tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: dur, ease: "power1.out" }, at);
+      const fadeOut = (sel, end) => tl.to(sel, { opacity: 0, duration: 0.3, ease: "power1.in" }, end - 0.3);
+
+      // baselines
+      gsap.set(sensors, { opacity: 0, scale: 0.3, transformOrigin: "50% 50%" });
+      gsap.set([fills, solids, dashes, dets], { opacity: 0 });
+
+      // ---------------- 1 — Título ----------------
+      fadeIn("#t-top", 0.2);
+      up("#t-kicker", 0.3);
+      tl.fromTo("#t-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, 0.5);
+      up("#t-title", 0.7, 30, 0.8);
+      up("#t-sub", 1.5);
+      fadeOut("#s1-in", 8.5);
+
+      // ---------------- 2 — Introdução ----------------
+      fadeIn("#s2-in .hdr, #s2-in .ftr", 8.5, 0.4);
+      up("#s2-in .sec", 8.6);
+      up("#b1", 9.2);
+      fadeIn("#fig1", 9.0);
+      fadeIn("#cap1", 9.4);
+      tl.to(sensors, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", stagger: 0.035 }, 9.8);
+      up("#fig1-chip", 11.0, 12, 0.4);
+      up("#b2", 14.3);
+      up("#b3", 15.9);
+      fadeOut("#s2-in", 18.4);
+
+      // ---------------- 3 — Estado da arte ----------------
+      fadeIn("#s3-in .hdr, #s3-in .ftr", 18.4, 0.4);
+      up("#s3-in .sec", 18.5);
+      tl.fromTo("#tl-line", { scaleX: 0 }, { scaleX: 1, duration: 3.4, ease: "none" }, 18.9);
+      ["#n1", "#n2", "#n3", "#n4", "#n5", "#n6"].forEach((n, k) => up(n, 18.9 + k * 0.62, 16, 0.5));
+      up("#s3-stmt", 22.6);
+      fadeOut("#s3-in", 25.4);
+
+      // ---------------- 4 — Proposta ----------------
+      fadeIn("#s4-in .hdr, #s4-in .ftr", 25.4, 0.4);
+      up("#s4-in .sec", 25.5);
+      ["#bx1", "#bx2", "#bx3", "#bx4"].forEach((b, k) => up(b, 25.9 + k * 0.6, 30, 0.55));
+      ["#ar1", "#ar2", "#ar3"].forEach((a, k) => fadeIn(a, 26.3 + k * 0.6, 0.4));
+      up("#s4-note", 28.6);
+      fadeOut("#s4-in", 31.4);
+
+      // ---------------- 5 — Funcionamento (synced to narration) ----------------
+      fadeIn("#s5-in .hdr, #s5-in .ftr", 31.4, 0.4);
+      up("#s5-in .sec", 31.5);
+      fadeIn("#fig2", 31.6);
+      fadeIn("#cap2", 31.9);
+      tl.set(["#st1", "#st2", "#st3"], { opacity: 0.3 }, 31.4);
+      // "Primeiro, a rede detecta os veículos na imagem."
+      tl.to("#st1", { opacity: 1, duration: 0.3 }, 31.8);
+      tl.fromTo(
+        detOrder.map((i) => dets[i]),
+        { opacity: 0, scale: 1.2, transformOrigin: "50% 50%" },
+        { opacity: 1, scale: 1, duration: 0.3, ease: "power2.out", stagger: 0.06 },
+        32.3,
+      );
+      // "Depois, cada detecção é comparada à área da vaga, pela interseção sobre união."
+      tl.to("#st1", { opacity: 0.45, duration: 0.3 }, 35.05);
+      tl.to("#st2", { opacity: 1, duration: 0.3 }, 35.05);
+      tl.to(order.map((i) => dashes[i]), { opacity: 1, duration: 0.25, stagger: 0.025 }, 35.3);
+      tl.fromTo("#iou-svg", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 36.2);
+      tl.to("#iou-b", { opacity: 1, duration: 0.4 }, 36.6);
+      tl.to("#iou-i", { opacity: 1, duration: 0.4 }, 37.6);
+      up("#iou-f", 38.0, 16, 0.5);
+      // "Acima do limiar, a vaga está ocupada. Abaixo, está livre."
+      tl.to("#st2", { opacity: 0.45, duration: 0.3 }, 40.0);
+      tl.to("#st3", { opacity: 1, duration: 0.3 }, 40.0);
+      up("#rl1", 40.0, 12, 0.4);
+      up("#rl2", 41.9, 12, 0.4);
+      tl.to(order.map((i) => fills[i]), { opacity: 1, duration: 0.3, stagger: 0.03 }, 40.2);
+      tl.to(order.map((i) => solids[i]), { opacity: 1, duration: 0.3, stagger: 0.03 }, 40.2);
+      tl.to(order.map((i) => dashes[i]), { opacity: 0, duration: 0.3, stagger: 0.03 }, 40.2);
+      tl.to(dets, { opacity: 0.35, duration: 0.5 }, 40.6);
+      up("#counts", 41.3, 12, 0.4);
+      fadeOut("#s5-in", 44.2);
+
+      // ---------------- 6 — Validação ----------------
+      fadeIn("#s6-in .hdr, #s6-in .ftr", 44.2, 0.4);
+      up("#s6-in .sec", 44.3);
+      up("#vt1", 44.9, 30, 0.6);
+      up("#vt2", 45.5, 30, 0.6);
+      up("#vt3", 46.1, 30, 0.6);
+      fadeIn("#cap3", 46.6);
+      up("#metrics", 49.6);
+      fadeOut("#s6-in", 53.0);
+
+      // ---------------- 7 — Encerramento ----------------
+      up("#c-line", 53.3, 30, 0.7);
+      tl.fromTo("#c-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, 54.0);
+      up("#c-title", 54.2, 16, 0.6);
+      up("#c-inst", 54.5, 12, 0.5);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

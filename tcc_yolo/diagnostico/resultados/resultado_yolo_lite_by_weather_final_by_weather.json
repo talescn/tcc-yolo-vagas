@@ -1,0 +1,48 @@
+{
+  "checkpoint": "yolo_lite_by_weather_final.pt",
+  "split": "by_weather",
+  "imagens": 300,
+  "0_baseline_cego_sem_olhar_imagem": {
+    "acuracia": 0.4289288885301477,
+    "vagas_avaliadas": 99112,
+    "vagas_nunca_vistas_no_treino": 0
+  },
+  "1_recall_original_%": 58.233451375646965,
+  "2_carro_colado_FORA_de_vaga_detectado_%": 0.746268656716418,
+  "3_carro_colado_em_VAGA_LIVRE_detectado_%": 74.16666666666667,
+  "4_recall_imagem_deslocada_40px_%": 24.49615624350717,
+  "5_recall_imagem_borrada_%": 0.0,
+  "5_deteccoes_por_imagem_borrada": 0.0,
+  "6_deteccoes_em_imagem_cinza": 0,
+  "por_estacionamento": {
+    "PUCPR": {
+      "recall_original_%": 53.38083927157562,
+      "fora_de_vaga_%": 0.0,
+      "vaga_livre_%": 67.03296703296704
+    },
+    "UFPR04": {
+      "recall_original_%": 85.79335793357933,
+      "fora_de_vaga_%": 3.125,
+      "vaga_livre_%": 100.0
+    },
+    "UFPR05": {
+      "recall_original_%": 88.88888888888889,
+      "fora_de_vaga_%": 2.0,
+      "vaga_livre_%": 94.73684210526316
+    }
+  },
+  "contagens": {
+    "orig_hit": 8551,
+    "orig_tot": 14684,
+    "fora_hit": 2,
+    "fora_tot": 268,
+    "vaga_hit": 178,
+    "vaga_tot": 240,
+    "shift_hit": 3537,
+    "shift_tot": 14439,
+    "blur_hit": 0,
+    "blur_tot": 14684,
+    "blur_dets": 0,
+    "cinza_dets": 0
+  }
+}

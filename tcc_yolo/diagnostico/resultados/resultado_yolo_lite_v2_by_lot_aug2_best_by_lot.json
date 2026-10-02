@@ -1,0 +1,38 @@
+{
+  "checkpoint": "yolo_lite_v2_by_lot_aug2_best.pt",
+  "split": "by_lot",
+  "imagens": 300,
+  "0_baseline_cego_sem_olhar_imagem": {
+    "acuracia": 0.4133790944123314,
+    "vagas_avaliadas": 166080,
+    "vagas_nunca_vistas_no_treino": 166080
+  },
+  "1_recall_original_%": 96.29052810420501,
+  "2_carro_colado_FORA_de_vaga_detectado_%": 84.6774193548387,
+  "3_carro_colado_em_VAGA_LIVRE_detectado_%": 96.15384615384616,
+  "4_recall_imagem_deslocada_40px_%": 97.21357154564825,
+  "5_recall_imagem_borrada_%": 1.599886733682571,
+  "5_deteccoes_por_imagem_borrada": 3.256666666666667,
+  "6_deteccoes_em_imagem_cinza": 0,
+  "por_estacionamento": {
+    "UFPR05": {
+      "recall_original_%": 96.29052810420501,
+      "fora_de_vaga_%": 84.6774193548387,
+      "vaga_livre_%": 96.15384615384616
+    }
+  },
+  "contagens": {
+    "orig_hit": 6801,
+    "orig_tot": 7063,
+    "fora_hit": 210,
+    "fora_tot": 248,
+    "shift_hit": 5931,
+    "shift_tot": 6101,
+    "blur_hit": 113,
+    "blur_tot": 7063,
+    "blur_dets": 977,
+    "vaga_hit": 175,
+    "vaga_tot": 182,
+    "cinza_dets": 0
+  }
+}

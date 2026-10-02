@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Uma câmera, todas as vagas</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/audio-data.js"></script>
+    <script src="assets/demo-data.js"></script>
+    <style>
+      :root {
+        --bg: #141414;
+        --fg: #ededE6;
+        --muted: #a9a9a1;
+        --red: #ff2020;
+        --green: #00dd40;
+        --cyan: #00e5ff;
+        --display: "Oswald", "Montserrat", sans-serif;
+        --mono: "IBM Plex Mono", "JetBrains Mono", monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--mono);
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+      .display {
+        font-family: var(--display);
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+      }
+      .green-t {
+        color: var(--green);
+      }
+      .red-t {
+        color: var(--red);
+      }
+      .cyan-t {
+        color: var(--cyan);
+      }
+
+      /* ---------- background ---------- */
+      #bg {
+        z-index: 0;
+      }
+      #glow {
+        position: absolute;
+        left: -300px;
+        top: 80px;
+        width: 1400px;
+        height: 1000px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(0, 221, 64, 0.16), rgba(0, 221, 64, 0) 100%);
+      }
+      .grid-wrap {
+        position: absolute;
+        left: 0;
+        top: -84px;
+        width: 1920px;
+        height: 1248px;
+      }
+      #grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(237, 237, 230, 0.1) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(237, 237, 230, 0.1) 1px, transparent 1px);
+        background-size: 41.54px 41.54px;
+      }
+
+      /* ---------- stage: one real frame, re-framed through the video ---------- */
+      #stage-clip {
+        z-index: 1;
+        overflow: hidden;
+      }
+      #stage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1280px;
+        height: 720px;
+        transform-origin: 0 0;
+      }
+      #stage img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1280px;
+        height: 720px;
+        display: block;
+      }
+      #ov {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1280px;
+        height: 720px;
+        overflow: visible;
+      }
+      #scrim-full {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(20, 20, 20, 0.9) 0%, rgba(20, 20, 20, 0.55) 30%, rgba(20, 20, 20, 0.5) 70%, rgba(20, 20, 20, 0.85) 100%);
+      }
+      #scrim-left {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(20, 20, 20, 0.95) 0%, rgba(20, 20, 20, 0.9) 42%, rgba(20, 20, 20, 0) 56%);
+      }
+      #panel-frame {
+        position: absolute;
+        left: 530px;
+        top: 200px;
+        width: 1280px;
+        height: 720px;
+        border: 2px solid rgba(237, 237, 230, 0.35);
+      }
+
+      /* ---------- S1 / S2 ---------- */
+      .top-head {
+        position: absolute;
+        left: 110px;
+        top: 64px;
+        font-size: 96px;
+        white-space: nowrap;
+      }
+      .count-block {
+        position: absolute;
+        right: 110px;
+        bottom: 96px;
+        width: 520px;
+        text-align: right;
+      }
+      #s1-count {
+        display: block;
+        font-size: 190px;
+        font-variant-numeric: tabular-nums;
+      }
+      #s1-count-lbl {
+        font-size: 36px;
+        font-weight: 700;
+      }
+      #s1-cost {
+        margin-top: 10px;
+        font-size: 30px;
+        color: var(--muted);
+      }
+      .vf {
+        position: absolute;
+        width: 96px;
+        height: 96px;
+        border-color: var(--fg);
+        border-style: solid;
+        border-width: 0;
+      }
+      .vf.tl {
+        left: 64px;
+        top: 216px;
+        border-top-width: 6px;
+        border-left-width: 6px;
+      }
+      .vf.tr {
+        right: 64px;
+        top: 216px;
+        border-top-width: 6px;
+        border-right-width: 6px;
+      }
+      .vf.bl {
+        left: 64px;
+        bottom: 64px;
+        border-bottom-width: 6px;
+        border-left-width: 6px;
+      }
+      .vf.br {
+        right: 64px;
+        bottom: 64px;
+        border-bottom-width: 6px;
+        border-right-width: 6px;
+      }
+      .vf-meta {
+        position: absolute;
+        bottom: 88px;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      #rec-dot {
+        display: block;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--red);
+      }
+      .cross {
+        position: absolute;
+        left: 930px;
+        top: 612px;
+        width: 60px;
+        height: 60px;
+      }
+      .cross span {
+        position: absolute;
+        background: var(--fg);
+      }
+
+      /* ---------- S3 pipeline ---------- */
+      .steps {
+        position: absolute;
+        left: 110px;
+        top: 200px;
+        width: 380px;
+        height: 720px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 40px;
+      }
+      .kicker {
+        font-size: 26px;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .step-num {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      .step-title {
+        font-size: 62px;
+      }
+      .step-desc {
+        font-size: 25px;
+        line-height: 1.4;
+        color: var(--fg);
+      }
+      .hud-row {
+        position: absolute;
+        left: 530px;
+        top: 128px;
+        display: flex;
+        gap: 44px;
+        font-size: 32px;
+        font-weight: 700;
+      }
+      .hud-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        white-space: nowrap;
+      }
+      .sq {
+        display: block;
+        width: 22px;
+        height: 22px;
+      }
+      .sq.g {
+        background: var(--green);
+      }
+      .sq.r {
+        background: var(--red);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .panel-cap {
+        position: absolute;
+        left: 530px;
+        top: 940px;
+        font-size: 24px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+
+      /* ---------- S4 IoU ---------- */
+      .iou-col {
+        position: absolute;
+        left: 110px;
+        top: 0;
+        width: 760px;
+        height: 1080px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 30px;
+      }
+      #iou-formula {
+        font-size: 84px;
+        white-space: nowrap;
+      }
+      .rule {
+        font-size: 38px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .tag {
+        position: absolute;
+        padding: 10px 18px 9px;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #141414;
+        white-space: nowrap;
+      }
+      .tag.r {
+        background: var(--red);
+      }
+      .tag.g {
+        background: var(--green);
+      }
+
+      /* ---------- S5 validation ---------- */
+      #s5-head {
+        position: absolute;
+        left: 110px;
+        top: 110px;
+        font-size: 96px;
+        white-space: nowrap;
+      }
+      #s5-sub {
+        position: absolute;
+        left: 110px;
+        top: 262px;
+        font-size: 32px;
+      }
+      .tile {
+        position: absolute;
+        top: 350px;
+        width: 540px;
+      }
+      .tile-img {
+        position: relative;
+        width: 540px;
+        height: 304px;
+        overflow: hidden;
+        border: 2px solid rgba(237, 237, 230, 0.3);
+      }
+      .tile-img img {
+        display: block;
+        width: 540px;
+        height: 304px;
+      }
+      .tile-lbl {
+        margin-top: 16px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .tile-name {
+        font-size: 48px;
+      }
+      .tile-count {
+        font-size: 24px;
+        color: var(--muted);
+      }
+      .metrics {
+        position: absolute;
+        left: 110px;
+        top: 850px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        white-space: nowrap;
+      }
+      .metrics-lbl {
+        font-size: 26px;
+        color: var(--muted);
+        margin-right: 8px;
+      }
+      .chip {
+        padding: 12px 20px 11px;
+        border: 2px solid rgba(237, 237, 230, 0.45);
+        font-size: 28px;
+        font-weight: 700;
+      }
+
+      /* ---------- S6 end card ---------- */
+      #s6-bg {
+        position: absolute;
+        inset: 0;
+      }
+      #s6-bg img {
+        display: block;
+        width: 1920px;
+        height: 1080px;
+      }
+      #s6-shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(20, 20, 20, 0.95) 0%, rgba(20, 20, 20, 0.88) 60%, rgba(20, 20, 20, 0.75) 100%);
+      }
+      .end {
+        position: absolute;
+        left: 110px;
+        top: 0;
+        width: 1600px;
+        height: 1080px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      #s6-kicker {
+        font-size: 28px;
+        color: var(--muted);
+        letter-spacing: 0.06em;
+      }
+      .end-line {
+        font-size: 150px;
+        white-space: nowrap;
+      }
+      #s6-l1 {
+        margin-top: 18px;
+      }
+      #s6-rule {
+        margin-top: 34px;
+        width: 1600px;
+        height: 3px;
+        background: rgba(237, 237, 230, 0.5);
+        transform-origin: 0 50%;
+      }
+      #s6-title {
+        margin-top: 30px;
+        max-width: 1500px;
+        font-size: 28px;
+        line-height: 1.5;
+        color: var(--fg);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="25" data-width="1920" data-height="1080">
+      <!-- ============ background (grid + glow, audio-reactive) ============ -->
+      <div id="bg" class="clip" data-start="0" data-duration="25" data-track-index="0">
+        <div id="glow"></div>
+        <div class="grid-wrap"><div id="grid"></div></div>
+      </div>
+
+      <!-- ============ the stage: one real PKLot frame + real model output ============ -->
+      <div id="stage-clip" class="clip" data-start="0" data-duration="18.02" data-track-index="1">
+        <div id="stage">
+          <img src="assets/img/demo_ufpr04.jpg" alt="" />
+          <svg id="ov" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+            <g id="g-spots"></g>
+            <g id="g-dets"></g>
+            <rect id="inter" fill="#ededE6" fill-opacity="0.6" stroke="#ededE6" stroke-width="3" vector-effect="non-scaling-stroke"></rect>
+            <g id="g-sensors"></g>
+          </svg>
+        </div>
+        <div id="scrim-full"></div>
+        <div id="scrim-left"></div>
+        <div id="panel-frame"></div>
+      </div>
+
+      <!-- ============ S1 — um sensor por vaga ============ -->
+      <section id="s1" class="clip" data-start="0" data-duration="3.82" data-track-index="2" style="z-index: 3">
+        <div class="top-head display" id="s1-head">Hoje: um sensor por vaga.</div>
+        <div class="count-block">
+          <span id="s1-count" class="display">0</span>
+          <div id="s1-count-lbl">sensores para 28 vagas</div>
+          <div id="s1-cost">caro de instalar e de manter</div>
+        </div>
+      </section>
+
+      <!-- ============ S2 — uma câmera ============ -->
+      <section id="s2" class="clip" data-start="3.82" data-duration="2.18" data-track-index="2" style="z-index: 3">
+        <div class="top-head display" id="s2-head">E se uma única câmera bastasse?</div>
+        <div id="vf">
+          <div class="vf tl"></div>
+          <div class="vf tr"></div>
+          <div class="vf bl"></div>
+          <div class="vf br"></div>
+          <div class="vf-meta" style="left: 190px"><span id="rec-dot"></span>REC</div>
+          <div class="vf-meta" style="right: 190px">CAM 01 · UFPR04</div>
+          <div class="cross">
+            <span style="left: 28px; top: 0; width: 4px; height: 60px"></span>
+            <span style="left: 0; top: 28px; width: 60px; height: 4px"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ S3 — o sistema funcionando ============ -->
+      <section id="s3" class="clip" data-start="6" data-duration="8.2" data-track-index="2" style="z-index: 3">
+        <div class="steps">
+          <div class="kicker" id="s3-kicker">Como funciona</div>
+          <div class="step" id="step1">
+            <div class="step-num cyan-t">01</div>
+            <div class="step-title display">Detectar</div>
+            <div class="step-desc">A CNN, treinada do zero, encontra cada carro.</div>
+          </div>
+          <div class="step" id="step2">
+            <div class="step-num">02</div>
+            <div class="step-title display">Mapear</div>
+            <div class="step-desc">Cada vaga vira um polígono na imagem.</div>
+          </div>
+          <div class="step" id="step3">
+            <div class="step-num green-t">03</div>
+            <div class="step-title display">Classificar</div>
+            <div class="step-desc">O IoU decide: livre ou ocupada.</div>
+          </div>
+        </div>
+        <div class="hud-row" id="hud-row">
+          <div class="hud-item"><span class="sq g"></span><span class="num" id="n-free">0</span><span>livres</span></div>
+          <div class="hud-item"><span class="sq r"></span><span class="num" id="n-occ">0</span><span>ocupadas</span></div>
+          <div class="hud-item" style="color: var(--muted)">28 vagas</div>
+        </div>
+        <div class="panel-cap" id="s3-cap">UFPR04 · PKLot · detecções reais do modelo</div>
+      </section>
+
+      <!-- ============ S4 — como decide (IoU) ============ -->
+      <section id="s4" class="clip" data-start="14.2" data-duration="3.82" data-track-index="2" style="z-index: 3">
+        <div class="iou-col">
+          <div class="kicker" id="s4-kicker">Como decide</div>
+          <div id="iou-formula" class="display">IoU = interseção ÷ união</div>
+          <div class="rule" id="rule-occ">IoU ≥ 0,3 → <span class="red-t">ocupada</span></div>
+          <div class="rule" id="rule-free">IoU &lt; 0,3 → <span class="green-t">livre</span></div>
+        </div>
+        <div class="tag r" id="tag-occ">OCUPADA · IoU 1,00</div>
+        <div class="tag g" id="tag-free">LIVRE · IoU 0,14</div>
+      </section>
+
+      <!-- ============ S5 — validação ============ -->
+      <section id="s5" class="clip" data-start="18.02" data-duration="3.82" data-track-index="2" style="z-index: 3">
+        <div id="s5-head" class="display">Validado no PKLot</div>
+        <div id="s5-sub">Mesmo estacionamento, três climas.</div>
+        <div class="tile" id="tile1" style="left: 110px">
+          <div class="tile-img"><img src="assets/img/tile_sol.jpg" alt="" /></div>
+          <div class="tile-lbl"><span class="tile-name display">Sol</span><span class="tile-count">12 livres · 16 ocupadas</span></div>
+        </div>
+        <div class="tile" id="tile2" style="left: 690px">
+          <div class="tile-img"><img src="assets/img/tile_nublado.jpg" alt="" /></div>
+          <div class="tile-lbl"><span class="tile-name display">Nublado</span><span class="tile-count">14 livres · 14 ocupadas</span></div>
+        </div>
+        <div class="tile" id="tile3" style="left: 1270px">
+          <div class="tile-img"><img src="assets/img/tile_chuva.jpg" alt="" /></div>
+          <div class="tile-lbl"><span class="tile-name display">Chuva</span><span class="tile-count">18 livres · 10 ocupadas</span></div>
+        </div>
+        <div class="metrics" id="metrics">
+          <span class="metrics-lbl">Métricas:</span>
+          <span class="chip">Matriz de confusão</span>
+          <span class="chip">Precisão</span>
+          <span class="chip">Recall</span>
+          <span class="chip">mAP</span>
+          <span class="chip">Tempo de inferência</span>
+        </div>
+      </section>
+
+      <!-- ============ S6 — assinatura ============ -->
+      <section id="s6" class="clip" data-start="21.84" data-duration="3.16" data-track-index="2" style="z-index: 3">
+        <div id="s6-bg"><img src="assets/img/end_bg.jpg" alt="" /></div>
+        <div id="s6-shade"></div>
+        <div class="end">
+          <div id="s6-kicker">TCC · Ciência da Computação · Unianchieta</div>
+          <div class="end-line display" id="s6-l1">Uma câmera.</div>
+          <div class="end-line display" id="s6-l2">Todas as <span class="green-t">vagas</span>.</div>
+          <div id="s6-rule"></div>
+          <div id="s6-title">
+            Sistema de Detecção e Classificação de Padrões Baseado em Redes Neurais Convolucionais e Análise de Imagens Aéreas: Um Estudo de Caso na Ocupação de Vagas
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ audio ============ -->
+      <audio id="bg-music" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3" data-start="0" data-duration="25" data-track-index="10" data-volume="0.32" data-fade-out="1.2"></audio>
+      <audio id="sfx-sensors" src="assets/sfx/interface/drop_001.ogg" data-start="0.52" data-duration="0.11" data-track-index="11" data-volume="0.6"></audio>
+      <audio id="sfx-cam" src="assets/sfx/ui/click2.ogg" data-start="3.9" data-duration="0.06" data-track-index="12" data-volume="0.7"></audio>
+      <audio id="sfx-step1" src="assets/sfx/interface/drop_002.ogg" data-start="6.56" data-duration="0.19" data-track-index="13" data-volume="0.6"></audio>
+      <audio id="sfx-step2" src="assets/sfx/interface/drop_003.ogg" data-start="8.72" data-duration="0.19" data-track-index="14" data-volume="0.6"></audio>
+      <audio id="sfx-step3" src="assets/sfx/impact/impactSoft_medium_004.ogg" data-start="10.91" data-duration="0.15" data-track-index="15" data-volume="0.7"></audio>
+      <audio id="sfx-rule" src="assets/sfx/interface/bong_001.ogg" data-start="15.29" data-duration="0.12" data-track-index="16" data-volume="0.6"></audio>
+      <audio id="sfx-tiles" src="assets/sfx/interface/drop_001.ogg" data-start="18.54" data-duration="0.11" data-track-index="17" data-volume="0.55"></audio>
+      <audio id="sfx-end" src="assets/sfx/impact/impactBell_heavy_000.ogg" data-start="22.08" data-duration="1.48" data-track-index="18" data-volume="0.6"></audio>
+    </div>
+
+    <script>
+      // ---------------------------------------------------------------
+      // Build the overlay from real data (PKLot annotation + model output),
+      // all in image-pixel coordinates (1280×720).
+      // ---------------------------------------------------------------
+      const NS = "http://www.w3.org/2000/svg";
+      const D = window.DEMO;
+      const gSpots = document.getElementById("g-spots");
+      const gDets = document.getElementById("g-dets");
+      const gSensors = document.getElementById("g-sensors");
+
+      function svgEl(tag, attrs, parent) {
+        const el = document.createElementNS(NS, tag);
+        for (const k in attrs) el.setAttribute(k, attrs[k]);
+        parent.appendChild(el);
+        return el;
+      }
+      const rectAttrs = (b) => ({ x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] });
+
+      // spots sorted by distance from the camera-bottom so reveals sweep across the lot
+      const order = D.spots.map((s, i) => i).sort((a, b) => D.spots[b].b[3] - D.spots[a].b[3]);
+      const fills = [];
+      const dashes = [];
+      const solids = [];
+      const spotGroups = [];
+      D.spots.forEach((s, i) => {
+        const g = svgEl("g", { id: "spot-" + i }, gSpots);
+        const col = s.occ ? "#ff2020" : "#00dd40";
+        fills[i] = svgEl("rect", Object.assign(rectAttrs(s.b), { fill: col, "fill-opacity": 0.36 }), g);
+        dashes[i] = svgEl(
+          "rect",
+          Object.assign(rectAttrs(s.b), {
+            fill: "none",
+            stroke: "#ededE6",
+            "stroke-width": 2.5,
+            "stroke-dasharray": "7 5",
+            "vector-effect": "non-scaling-stroke",
+          }),
+          g,
+        );
+        solids[i] = svgEl(
+          "rect",
+          Object.assign(rectAttrs(s.b), { fill: "none", stroke: col, "stroke-width": 3, "vector-effect": "non-scaling-stroke" }),
+          g,
+        );
+        spotGroups[i] = g;
+        // sensor at the spot centre
+        const cx = (s.b[0] + s.b[2]) / 2;
+        const cy = (s.b[1] + s.b[3]) / 2;
+        const sg = svgEl("g", { class: "sensor", transform: `translate(${cx} ${cy})` }, gSensors);
+        svgEl("circle", { r: 13, fill: "rgba(20,20,20,0.55)", stroke: "#ededE6", "stroke-width": 2.5, "vector-effect": "non-scaling-stroke" }, sg);
+        svgEl("circle", { r: 5, fill: "#ededE6" }, sg);
+      });
+      const dets = D.dets.map((b) =>
+        svgEl(
+          "rect",
+          Object.assign(rectAttrs(b), {
+            fill: "rgba(0,229,255,0.10)",
+            stroke: "#00e5ff",
+            "stroke-width": 3,
+            "vector-effect": "non-scaling-stroke",
+          }),
+          gDets,
+        ),
+      );
+      const detOrder = D.dets.map((b, i) => i).sort((a, b) => D.dets[b][3] - D.dets[a][3]);
+      const sensors = Array.from(gSensors.children);
+      const sensorOrder = order.map((i) => sensors[i]);
+
+      // IoU zoom pair: spot 4 (occupied, IoU 1,00) and spot 3 (free, best IoU 0,14 with spot 4's car)
+      const OCC = 4;
+      const FREE = 3;
+      const carBox = D.dets[13]; // the detection sitting on spot 4
+      const fb = D.spots[FREE].b;
+      const ib = [Math.max(fb[0], carBox[0]), Math.max(fb[1], carBox[1]), Math.min(fb[2], carBox[2]), Math.min(fb[3], carBox[3])];
+      Object.entries(rectAttrs(ib)).forEach(([k, v]) => document.getElementById("inter").setAttribute(k, v));
+
+      // Stage framings (transform-origin 0 0 → screen = T + S·p)
+      const FULL = { x: 0, y: 0, scale: 1.5 };
+      const PANEL = { x: 530, y: 200, scale: 1.0 };
+      const ZS = 3.2;
+      const ZOOM = { x: 1230 - ZS * 767, y: 560 - ZS * 385, scale: ZS };
+      const toScreen = (f, px, py) => [f.x + f.scale * px, f.y + f.scale * py];
+      // place the IoU tags next to their spots (zoomed frame)
+      const occB = D.spots[OCC].b;
+      const [ox2, oy1] = toScreen(ZOOM, occB[2], occB[1]);
+      const [, oy2] = toScreen(ZOOM, occB[2], occB[3]);
+      const [fx2, fy1] = toScreen(ZOOM, fb[2], fb[1]);
+      const [, fy2] = toScreen(ZOOM, fb[2], fb[3]);
+      const tagOcc = document.getElementById("tag-occ");
+      const tagFree = document.getElementById("tag-free");
+      tagOcc.style.left = ox2 + 36 + "px";
+      tagOcc.style.top = (oy1 + oy2) / 2 - 60 + "px";
+      tagFree.style.left = fx2 + 36 + "px";
+      tagFree.style.top = (fy1 + fy2) / 2 - 4 + "px";
+
+      const tl = gsap.timeline({ paused: true });
+
+      // ---------------- background ambience ----------------
+      tl.fromTo("#grid", { y: 0 }, { y: 83.08, duration: 25, ease: "none" }, 0);
+      tl.fromTo("#glow", { x: 0 }, { x: 260, duration: 25, ease: "sine.inOut" }, 0);
+
+      // ---------------- stage baseline ----------------
+      tl.set("#stage", FULL, 0);
+      tl.set([dets, dashes, solids, fills], { opacity: 0 }, 0);
+      tl.set("#inter", { opacity: 0 }, 0);
+      tl.set(sensors, { opacity: 0, scale: 0.2, transformOrigin: "50% 50%" }, 0);
+      tl.set("#scrim-left", { opacity: 0 }, 0);
+      tl.set("#panel-frame", { opacity: 0 }, 0);
+      tl.fromTo("#stage", { scale: 1.5 }, { scale: 1.56, duration: 6.0, ease: "none" }, 0);
+
+      // ---------------- S1 — um sensor por vaga (0 → 3.82) ----------------
+      tl.fromTo("#s1-head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.12);
+      tl.to(sensorOrder, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)", stagger: 0.036 }, 0.56);
+      const cnt = { v: 0 };
+      const cntEl = document.getElementById("s1-count");
+      tl.to(
+        cnt,
+        {
+          v: 28,
+          duration: 1.0,
+          ease: "none",
+          onUpdate: () => {
+            cntEl.textContent = Math.round(cnt.v);
+          },
+        },
+        0.62,
+      );
+      tl.fromTo("#s1-count", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
+      tl.fromTo("#s1-count-lbl", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 1.0);
+      tl.fromTo("#s1-cost", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 1.7);
+
+      // ---------------- S2 — uma câmera (3.82 → 6.00) ----------------
+      tl.to(sensorOrder.slice().reverse(), { opacity: 0, scale: 0.2, duration: 0.18, ease: "power2.in", stagger: 0.012 }, 3.82);
+      tl.fromTo(".vf", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, 3.9);
+      tl.fromTo(".vf-meta, .cross", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 4.05);
+      tl.fromTo("#rec-dot", { opacity: 1 }, { opacity: 0.2, duration: 0.3, repeat: 5, yoyo: true, ease: "none" }, 4.1);
+      tl.fromTo("#s2-head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 4.0);
+
+      // ---------------- S3 — o sistema funcionando (6.00 → 14.20) ----------------
+      tl.to("#stage", { x: PANEL.x, y: PANEL.y, scale: PANEL.scale, duration: 0.85, ease: "power3.inOut" }, 6.0);
+      tl.to("#scrim-full", { opacity: 0, duration: 0.6, ease: "power2.out" }, 6.0);
+      tl.to("#panel-frame", { opacity: 1, duration: 0.4 }, 6.6);
+      tl.fromTo("#s3-kicker", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 6.3);
+      tl.fromTo("#s3-cap", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 6.8);
+      // step 01 — detect
+      tl.fromTo("#step1", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 6.56);
+      tl.fromTo(
+        detOrder.map((i) => dets[i]),
+        { opacity: 0, scale: 1.25, transformOrigin: "50% 50%" },
+        { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out", stagger: 0.05 },
+        6.75,
+      );
+      // step 02 — map (beat-locked: 8.74s strong cue)
+      tl.fromTo("#step2", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 8.74);
+      tl.to(order.map((i) => dashes[i]), { opacity: 1, duration: 0.25, stagger: 0.026 }, 8.8);
+      tl.to(dets, { opacity: 0.55, duration: 0.4 }, 8.8);
+      // step 03 — classify (beat-locked: 10.93s strong cue)
+      tl.fromTo("#step3", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 10.93);
+      tl.to(order.map((i) => fills[i]), { opacity: 1, duration: 0.3, stagger: 0.028 }, 11.0);
+      tl.to(order.map((i) => solids[i]), { opacity: 1, duration: 0.3, stagger: 0.028 }, 11.0);
+      tl.to(order.map((i) => dashes[i]), { opacity: 0, duration: 0.3, stagger: 0.028 }, 11.0);
+      tl.to(dets, { opacity: 0.25, duration: 0.5 }, 11.2);
+      tl.fromTo("#hud-row", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 11.0);
+      const nFree = { v: 0 };
+      const nOcc = { v: 0 };
+      const nFreeEl = document.getElementById("n-free");
+      const nOccEl = document.getElementById("n-occ");
+      tl.to(nFree, { v: 12, duration: 0.8, ease: "none", onUpdate: () => (nFreeEl.textContent = Math.round(nFree.v)) }, 11.0);
+      tl.to(nOcc, { v: 16, duration: 0.8, ease: "none", onUpdate: () => (nOccEl.textContent = Math.round(nOcc.v)) }, 11.0);
+
+      // ---------------- S4 — como decide: IoU (14.20 → 18.02) ----------------
+      tl.to("#stage", { x: ZOOM.x, y: ZOOM.y, scale: ZOOM.scale, duration: 0.95, ease: "power3.inOut" }, 14.2);
+      tl.to("#panel-frame", { opacity: 0, duration: 0.3 }, 14.2);
+      tl.to("#scrim-left", { opacity: 1, duration: 0.6, ease: "power2.out" }, 14.3);
+      tl.to(
+        spotGroups.filter((g, i) => i !== OCC && i !== FREE),
+        { opacity: 0.25, duration: 0.5 },
+        14.4,
+      );
+      tl.to(dets.filter((d, i) => i !== 13), { opacity: 0.15, duration: 0.5 }, 14.4);
+      tl.to(dets[13], { opacity: 1, duration: 0.3 }, 14.4);
+      tl.fromTo("#s4-kicker", { opacity: 0 }, { opacity: 1, duration: 0.35 }, 14.4);
+      tl.fromTo("#iou-formula", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 14.6);
+      tl.fromTo("#rule-occ", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 15.29);
+      tl.fromTo("#tag-occ", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 15.29);
+      tl.fromTo("#rule-free", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 15.84);
+      tl.fromTo("#tag-free", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 15.84);
+      tl.to("#inter", { opacity: 1, duration: 0.25 }, 15.84);
+      tl.to("#inter", { opacity: 0.45, duration: 0.35, repeat: 3, yoyo: true, ease: "sine.inOut" }, 16.1);
+
+      // ---------------- S5 — validação (18.02 → 21.84) ----------------
+      tl.fromTo("#s5-head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 18.06);
+      tl.fromTo("#s5-sub", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 18.3);
+      // beat-grid: tiles at 18.56 (strong cue), 19.10, 19.66 — one-word labels, readable per beat
+      tl.fromTo("#tile1", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 18.56);
+      tl.fromTo("#tile2", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 19.1);
+      tl.fromTo("#tile3", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 19.66);
+      tl.fromTo("#metrics .metrics-lbl, #metrics .chip", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", stagger: 0.07 }, 19.95);
+
+      // ---------------- S6 — assinatura (21.84 → 25.00) ----------------
+      tl.fromTo("#s6-bg", { scale: 1.06 }, { scale: 1.0, duration: 3.16, ease: "none" }, 21.84);
+      tl.fromTo("#s6-kicker", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 21.9);
+      tl.fromTo("#s6-l1", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 22.08);
+      tl.fromTo("#s6-l2", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 22.37);
+      tl.fromTo("#s6-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power3.inOut" }, 22.6);
+      // beat-locked: 22.93s strong cue — official title
+      tl.fromTo("#s6-title", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 22.93);
+
+      // ---------------- audio-reactive background ----------------
+      const AD = window.AUDIO_DATA;
+      const gridEl = document.getElementById("grid");
+      const glowEl = document.getElementById("glow");
+      const FRAMES = Math.floor(25 * AD.fps);
+      for (let f = 0; f < FRAMES; f++) {
+        const i = Math.min(f, AD.rms.length - 1);
+        const bass = AD.bass[i];
+        const rms = AD.rms[i];
+        tl.call(
+          () => {
+            gridEl.style.opacity = (0.55 + 0.45 * bass).toFixed(3);
+            glowEl.style.opacity = (0.6 + 0.4 * rms).toFixed(3);
+          },
+          [],
+          f / AD.fps,
+        );
+      }
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

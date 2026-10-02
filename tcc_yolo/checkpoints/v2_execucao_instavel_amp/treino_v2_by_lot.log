@@ -1,0 +1,72 @@
+Usando device: cuda
+Âncoras (k-means, px 416): [[13.3, 26.6], [17.2, 33.5], [35.1, 44.5]]
+Treinando: 8264 imagens no split, 250 batches/época (4000 imagens sorteadas), 60 épocas.
+C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\train.py:102: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  scheduler.step()
+Época   1/60 | loss médio: 122.5641 | obj 15.14 noobj 35.77 coord 3.54 | lr 5.02e-04 | 102s
+Época   2/60 | loss médio: 46.0074 | obj 7.79 noobj 21.08 coord 3.51 | lr 1.00e-03 | 60s
+Época   3/60 | loss médio: 33.2708 | obj 16.36 noobj 9.90 coord 3.58 | lr 9.99e-04 | 61s
+Época   4/60 | loss médio: 27.4848 | obj 6.80 noobj 5.35 coord 1.54 | lr 9.97e-04 | 61s
+Época   5/60 | loss médio: 24.7242 | obj 5.30 noobj 7.90 coord 2.00 | lr 9.94e-04 | 60s
+Época   6/60 | loss médio: 23.2571 | obj 4.25 noobj 7.92 coord 1.58 | lr 9.89e-04 | 60s
+Época   7/60 | loss médio: 21.3795 | obj 6.26 noobj 19.74 coord 1.68 | lr 9.82e-04 | 67s
+Época   8/60 | loss médio: 21.4545 | obj 3.56 noobj 9.71 coord 1.92 | lr 9.74e-04 | 64s
+Época   9/60 | loss médio: 20.6161 | obj 2.64 noobj 2.68 coord 0.73 | lr 9.65e-04 | 64s
+Época  10/60 | loss médio: 19.5661 | obj 4.69 noobj 33.46 coord 1.84 | lr 9.55e-04 | 65s
+  -> checkpoint salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\checkpoints\yolo_lite_v2_by_lot_ep10.pt
+Época  11/60 | loss médio: 18.8766 | obj 5.18 noobj 3.07 coord 2.00 | lr 9.43e-04 | 67s
+Época  12/60 | loss médio: 18.3990 | obj 2.14 noobj 18.52 coord 1.05 | lr 9.30e-04 | 68s
+Época  13/60 | loss médio: 18.4053 | obj 6.67 noobj 7.16 coord 2.43 | lr 9.16e-04 | 71s
+Época  14/60 | loss médio: 17.5883 | obj 2.92 noobj 3.08 coord 1.05 | lr 9.00e-04 | 74s
+Época  15/60 | loss médio: 17.1541 | obj 4.34 noobj 4.61 coord 1.70 | lr 8.83e-04 | 69s
+Época  16/60 | loss médio: 16.2888 | obj 3.14 noobj 21.24 coord 1.59 | lr 8.66e-04 | 67s
+Época  17/60 | loss médio: 15.5074 | obj 2.86 noobj 2.25 coord 1.25 | lr 8.47e-04 | 71s
+Época  18/60 | loss médio: 15.7687 | obj 4.56 noobj 33.14 coord 2.22 | lr 8.27e-04 | 73s
+Época  19/60 | loss médio: 15.7282 | obj 3.65 noobj 4.79 coord 1.64 | lr 8.07e-04 | 75s
+Época  20/60 | loss médio: 14.9914 | obj 4.48 noobj 3.00 coord 1.25 | lr 7.85e-04 | 62s
+  -> checkpoint salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\checkpoints\yolo_lite_v2_by_lot_ep20.pt
+Época  21/60 | loss médio: 14.9680 | obj 5.23 noobj 32.58 coord 1.60 | lr 7.63e-04 | 64s
+Época  22/60 | loss médio: 15.0675 | obj 11.63 noobj 11.03 coord 1.47 | lr 7.40e-04 | 72s
+Época  23/60 | loss médio: 14.4933 | obj 2.86 noobj 17.45 coord 1.20 | lr 7.16e-04 | 66s
+Época  24/60 | loss médio: 14.0775 | obj 2.03 noobj 1.13 coord 0.74 | lr 6.91e-04 | 65s
+Época  25/60 | loss médio: 13.9238 | obj 2.87 noobj 1.39 coord 0.86 | lr 6.66e-04 | 60s
+Época  26/60 | loss médio: 13.9607 | obj 1.48 noobj 13.39 coord 0.98 | lr 6.41e-04 | 62s
+Época  27/60 | loss médio: 13.7033 | obj 1.84 noobj 16.64 coord 0.66 | lr 6.15e-04 | 61s
+Época  28/60 | loss médio: 13.4661 | obj 3.52 noobj 3.59 coord 1.24 | lr 5.89e-04 | 66s
+Época  29/60 | loss médio: 13.0505 | obj 2.80 noobj 10.67 coord 1.20 | lr 5.63e-04 | 67s
+Época  30/60 | loss médio: 13.3264 | obj 3.21 noobj 2.30 coord 0.74 | lr 5.37e-04 | 69s
+  -> checkpoint salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\checkpoints\yolo_lite_v2_by_lot_ep30.pt
+Época  31/60 | loss médio: 12.6938 | obj 3.96 noobj 4.12 coord 1.72 | lr 5.10e-04 | 65s
+Época  32/60 | loss médio: 13.4782 | obj 0.77 noobj 25.99 coord 0.62 | lr 4.83e-04 | 66s
+Época  33/60 | loss médio: 12.3640 | obj 1.90 noobj 11.39 coord 0.70 | lr 4.57e-04 | 78s
+Época  34/60 | loss médio: 12.5593 | obj 3.55 noobj 3.60 coord 1.36 | lr 4.31e-04 | 63s
+Época  35/60 | loss médio: 12.5511 | obj 1.93 noobj 20.33 coord 0.94 | lr 4.05e-04 | 61s
+Época  36/60 | loss médio: 12.4312 | obj 2.32 noobj 30.77 coord 0.61 | lr 3.79e-04 | 61s
+Época  37/60 | loss médio: 12.8616 | obj 7.21 noobj 11.50 coord 1.12 | lr 3.54e-04 | 62s
+Época  38/60 | loss médio: 12.4500 | obj 3.78 noobj 2.88 coord 1.21 | lr 3.29e-04 | 62s
+Época  39/60 | loss médio: 12.4713 | obj 4.10 noobj 3.55 coord 1.42 | lr 3.04e-04 | 63s
+Época  40/60 | loss médio: 12.2074 | obj 2.54 noobj 2.86 coord 0.87 | lr 2.80e-04 | 61s
+  -> checkpoint salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\checkpoints\yolo_lite_v2_by_lot_ep40.pt
+Época  41/60 | loss médio: 12.3995 | obj 3.35 noobj 3.14 coord 1.34 | lr 2.57e-04 | 60s
+Época  42/60 | loss médio: 12.4361 | obj 4.53 noobj 3.82 coord 1.47 | lr 2.35e-04 | 60s
+Época  43/60 | loss médio: 13.0977 | obj 0.85 noobj 2.48 coord 0.58 | lr 2.13e-04 | 59s
+Época  44/60 | loss médio: 12.1302 | obj 3.32 noobj 2.61 coord 1.37 | lr 1.93e-04 | 59s
+Época  45/60 | loss médio: 13.0065 | obj 1.23 noobj 2.39 coord 0.58 | lr 1.73e-04 | 58s
+Época  46/60 | loss médio: 12.4581 | obj 2.06 noobj 26.31 coord 0.97 | lr 1.54e-04 | 58s
+Época  47/60 | loss médio: 12.9620 | obj 3.15 noobj 1.81 coord 1.09 | lr 1.37e-04 | 59s
+Época  48/60 | loss médio: 12.6873 | obj 4.28 noobj 20.57 coord 1.22 | lr 1.20e-04 | 60s
+Época  49/60 | loss médio: 12.7197 | obj 2.64 noobj 5.05 coord 0.87 | lr 1.04e-04 | 62s
+Época  50/60 | loss médio: 13.0521 | obj 6.59 noobj 4.99 coord 1.85 | lr 9.01e-05 | 68s
+  -> checkpoint salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\checkpoints\yolo_lite_v2_by_lot_ep50.pt
+Época  51/60 | loss médio: 12.8691 | obj 4.33 noobj 17.81 coord 1.78 | lr 7.71e-05 | 72s
+Época  52/60 | loss médio: 13.5292 | obj 4.07 noobj 2.49 coord 0.79 | lr 6.53e-05 | 67s
+Época  53/60 | loss médio: 13.7359 | obj 2.04 noobj 3.96 coord 0.93 | lr 5.48e-05 | 70s
+Época  54/60 | loss médio: 15.2472 | obj 6.44 noobj 4.88 coord 1.48 | lr 4.56e-05 | 60s
+Época  55/60 | loss médio: 20.7998 | obj 6.11 noobj 19.40 coord 1.27 | lr 3.79e-05 | 64s
+Época  56/60 | loss médio: 20.3734 | obj 9.44 noobj 9.89 coord 1.49 | lr 3.15e-05 | 59s
+Época  57/60 | loss médio: 20.5621 | obj 6.61 noobj 34.46 coord 1.05 | lr 2.65e-05 | 60s
+Época  58/60 | loss médio: 20.6206 | obj 11.95 noobj 11.24 coord 1.40 | lr 2.29e-05 | 64s
+Época  59/60 | loss médio: 20.4652 | obj 4.65 noobj 10.66 coord 1.15 | lr 2.07e-05 | 68s
+Época  60/60 | loss médio: 19.7622 | obj 3.75 noobj 9.21 coord 1.36 | lr 2.00e-05 | 83s
+  -> checkpoint salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\checkpoints\yolo_lite_v2_by_lot_ep60.pt
+Treino concluído. Checkpoint final: C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\checkpoints\yolo_lite_v2_by_lot_final.pt
