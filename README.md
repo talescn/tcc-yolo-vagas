@@ -22,7 +22,7 @@ A v1 tinha decorado as vagas das câmeras de treino; a v2 corrige isso (loss de 
 |---|---|
 | [`tcc_yolo/`](tcc_yolo/) | O código: modelo, treino, avaliação, diagnóstico de memorização, demo ao vivo. O [README da pasta](tcc_yolo/README.md) explica a arquitetura e como rodar. |
 | [`pagina_tcc/`](pagina_tcc/) | Página de apresentação. O código-fonte (Vite + React + TypeScript) fica na raiz da pasta; a versão já compilada, que abre direto no navegador, está em [`pagina_tcc/site/index.html`](pagina_tcc/site/index.html). Inclui a seção "Teste você mesmo", onde a rede roda no navegador. |
-| [`Fundamentacao Teorica/`](Fundamentacao%20Teorica/) | Os `.docx` da Fundamentação Teórica, as figuras (`figuras/`) e os requisitos da entrega. |
+| [`Fundamentacao Teorica/`](Fundamentacao%20Teorica/) | Os `.docx` da Fundamentação Teórica, um resumo em áudio da versão revisada (~3,5 min), as figuras (`figuras/`) e os requisitos da entrega. |
 | [`Introducao/`](Introducao/) | `.docx` da Introdução e o feedback do orientador. |
 | [`Material do Orientador/`](Material%20do%20Orientador/) | Feedback da definição de tema (os 4 tópicos obrigatórios) e, só na máquina local, a aula e os TCCs de referência em PDF. |
 
