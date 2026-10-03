@@ -7,13 +7,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 TCC de Ciência da Computação (Unianchieta), em formato de artigo: *Sistema de Detecção e Classificação de Padrões Baseado em Redes Neurais Convolucionais e Análise de Imagens Aéreas: Um Estudo de Caso na Ocupação de Vagas*. Tudo — código, comentários, documentação e conversa com o grupo — é em português.
 
 - `tcc_yolo/` — o código: detector estilo YOLOv2 em PyTorch, **treinado do zero**, que encontra carros no PKLot e decide se cada vaga está livre ou ocupada cruzando as caixas com os polígonos das vagas.
-- `Fundamentacao Teorica/` — os `.docx` da Fundamentação (`… - citações narrativas`, a de trabalho do usuário; `… - revisada`, com propostas em controle de alterações; e a original), `Resumo em áudio - Fundamentação Teórica revisada.m4a` (narração de ~3,5 min com voz sintetizada do macOS, resumindo a Introdução e a Fundamentação da versão revisada), as figuras em `figuras/` (versões antigas em `figuras/versao_anterior/`), os requisitos da entrega (`Requisitos da Fundamentação Teórica.txt`) e `referencias/` (Gonzalez & Woods em PDF, só local).
+- `Fundamentacao Teorica/` — os `.docx` da Fundamentação: **`… - revisada` é a versão atual** (sem revisões pendentes, editada também pelo usuário no Word); `… - citações narrativas` e a original são versões anteriores. Também `Resumo em áudio - Fundamentação Teórica revisada.m4a` (narração de ~3,5 min com voz sintetizada do macOS, resumindo a Introdução e a Fundamentação da versão revisada), as figuras em `figuras/` (versões antigas em `figuras/versao_anterior/`; `figura3_esquema_yolo.png` é uma alternativa teórica à Figura 3, que hoje usa `figura3_yolo_grade.png`, saída do nosso modelo), os requisitos da entrega (`Requisitos da Fundamentação Teórica.txt`) e `referencias/` (Gonzalez & Woods em PDF, só local).
 - `Introducao/` — modelo `.docx` da instituição com a Introdução (`Artigo_Modelo TCC_Anchieta Introdução (3).docx`) e `Feedback Introdução.txt`.
 - `Material do Orientador/` — `feedback Definição de Tema.txt`, a aula (`TCC_SLIDES_AulaÚnica.pdf`) e dois TCCs nota 10 usados como referência de estilo (PDFs, ignorados pelo git).
 - Raiz — `README.md` (apresentação do repositório no GitHub), este `CLAUDE.md`, `.gitignore` e `.claude/launch.json`.
 - `pagina_tcc/` — a página de apresentação. O código-fonte (Vite + React + TypeScript + Tailwind v4 + componentes shadcn/ui (Radix, adaptados em `src/components/ui/`) + Motion + fonte Overpass) fica na raiz da pasta; `npm run build` (dentro de `pagina_tcc/`) gera `site/index.html` (JS, CSS e fonte embutidos) e copia `public/` (`img/`, `modelo/` com os pesos da rede, `exemplos/` com fotos e vídeo da seção "Teste você mesmo"); abre direto no navegador. `.claude/launch.json` serve `pagina_tcc/site` com `python -m http.server 8765` (configuração `pagina-tcc`); `npm run dev` abre o modo de desenvolvimento (configuração `pagina-tcc-dev`, porta 5173). Não edite `site/index.html` à mão: ele é gerado. Os dados reais do modelo exibidos na página ficam em `src/dados/dados.json` e `src/dados/dia.json`.
 - Seção "Teste você mesmo": a própria rede roda no navegador (`src/rede/`: WebGPU; sem ele, JavaScript num Web Worker), com a mesma redução para 416 × 416 do PIL. Pesos e exemplos são arquivos `.js` que se registram via `__tccRecurso(...)` e carregam por `<script src>`, porque em `file://` o navegador não deixa ler pixels nem fazer `fetch` de arquivos locais. Se o checkpoint mudar, rode `python pagina_tcc/scripts/exportar_rede.py --vetores <pasta>` e confira com `node --experimental-strip-types pagina_tcc/scripts/testar_rede.ts <pasta>` (tem de dar as mesmas decisões do PyTorch); `scripts/exportar_exemplos.py` refaz fotos, vídeo (precisa do ffmpeg) e `dia.json`.
 - `tcc_yolo/brag/` — vídeos gerados pela skill `/brag`; não são código-fonte.
+- `tcc_yolo/datasets/` — datasets externos baixados (~4 GB, **fora do git**): `CARPK_devkit/` e `PUCPR+_devkit/` (formato devkit, entrada do `external_data.py`) e o CNRPark-EXT (`FULL_IMAGE_1000x750/` por clima/dia/câmera, `camera1–9.csv` com as vagas e o `.tar` original). Ainda não foram processados (não há `data/index_external.json`).
+- Git: repositório `talescn/tcc-yolo-vagas` no GitHub; mudanças entram na `main` por pull request a partir de um branch.
 
 ## Restrições do projeto (vêm do orientador)
 
@@ -40,7 +42,7 @@ python diagnostico/diagnostico_memorizacao.py --checkpoint checkpoints/yolo_lite
 
 # Dados
 python data_prep.py --add-splits   # só acrescenta o split pucpr_to_ufpr ao splits.json
-python external_data.py --carpk <pasta> --pucpr-plus <pasta>   # CARPK/PUCPR+ (ainda sem acesso)
+python external_data.py --carpk datasets/CARPK_devkit --pucpr-plus datasets/PUCPR+_devkit   # gera data/index_external.json
 ```
 
 Cuidados:
@@ -70,8 +72,10 @@ O fluxo atravessa vários arquivos e depende de convenções compartilhadas:
 ## Escrita do artigo
 
 - Estrutura do artigo (máx. 18 páginas): Resumo, 1. Introdução, 2. Fundamentação Teórica (7–8 páginas), 3. Resultados e Discussão, 4. Conclusões, Referências (página nova, ordem alfabética).
-- Formatação do modelo: A4, margens 2 cm, Times New Roman 12, espaçamento simples, corpo justificado; legenda **acima** de figuras e tabelas no formato "**Figura N**. Descrição (Fonte, ano)".
+- **A Introdução está finalizada: não altere.** A Fundamentação tem as seções 2.1–2.4 (os 4 tópicos do orientador; a 2.5 de tecnologias complementares foi removida a pedido do usuário) e deve ser **só teoria**: decisões do grupo, limiares adotados, números e saídas do nosso modelo vão para os Resultados.
+- Formatação do modelo: A4, margens 2 cm, Times New Roman 12, espaçamento simples, corpo justificado; legenda **acima** de figuras e tabelas no formato "**Figura N**. Descrição (Fonte, ano)" — só a referência entre parênteses, sem "elaboração própria, com base em" ou "adaptado de". Uma linha em branco antes da legenda e outra entre a legenda e a figura/tabela; figuras não ocupam a largura toda (hoje 11–16 cm).
+- Regra de ocupação no texto: IoU e razão de cobertura aparecem como teoria; nos Resultados, a avaliação oficial é IoU ≥ 0,3 (`eval.py`) e a cobertura ≥ 0,2 é a do `live_demo.py`.
 - Citações no padrão dos TCCs nota 10: "(Autor; Autor, ano)", "(Autor et al., ano)", "Autor e Autor (ano)"; **todo parágrafo da Fundamentação precisa de citação**, e toda citação precisa de referência (e vice-versa).
 - Referências NBR 6023: título da fonte em negrito, com DOI/"Disponível em"/"Acesso em", alinhadas à esquerda e separadas por uma linha. Nunca invente referência — confira na Crossref/arXiv e marque com [VERIFICAR] o que não der para confirmar.
-- Os datasets CARPK e PUCPR+ ainda não foram obtidos: não os descreva no texto como usados no trabalho.
-- O `.docx` da Fundamentação foi gerado por scripts que não estão nesta pasta; para mudanças, edite o próprio `.docx` (feche o arquivo no Word antes). Marcadores `[FIGURA N – …]` e pendências `[VERIFICAR …]` estão realçados em amarelo.
+- CARPK, PUCPR+ e CNRPark-EXT já estão em `tcc_yolo/datasets/`, mas ainda não foram usados em treino nem avaliação: não os descreva no texto como usados no trabalho até haver resultados.
+- O `.docx` da Fundamentação foi gerado por scripts que não estão nesta pasta; para mudanças, edite o próprio `.docx` (confira se não há `~$…` aberto no Word e se o arquivo não mudou desde a última leitura). Não há mais marcadores `[FIGURA …]` nem `[VERIFICAR …]` no texto.
