@@ -1,0 +1,17 @@
+Checkpoint: yolo_lite_v2_ext_by_lot_best.pt | fotos 1280x720 do teste 'by_lot'
+Parâmetros: 1,419,490 | 3.88 GFLOPs por passada 416x416
+CPU: Intel64 Family 6 Model 158 Stepping 10, GenuineIntel (6 threads) | GPU: NVIDIA GeForce GTX 1050 Ti
+
+| Etapa (ms por foto, média / p95) | CUDA | CPU |
+|---|---|---|
+| Leitura da foto | 6.3 / 7.0 | 6.1 / 6.5 |
+| Redução 416x416 + tensor | 9.8 / 11.3 | 8.3 / 8.9 |
+| Rede (forward) | 7.2 / 19.1 | 33.3 / 40.7 |
+| Decodificação + NMS | 9.9 / 19.5 | 7.7 / 18.2 |
+| Decisão das vagas (IoU) | 0.6 / 0.9 | 0.4 / 0.6 |
+| **Total** | 33.8 / 44.6 | 55.9 / 72.0 |
+| **Quadros por segundo** | 29.6 | 17.9 |
+Vazão só da rede (cuda): lote 1: 108 img/s, lote 8: 253 img/s, lote 16: 279 img/s
+Vazão só da rede (cpu): lote 1: 32 img/s, lote 8: 29 img/s
+Pico de memória da GPU: 377 MB
+Salvo em T:\claude\tcc_yolo\tcc_yolo\diagnostico\resultados\tempo_inferencia_yolo_lite_v2_ext_by_lot_best.json

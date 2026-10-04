@@ -1,0 +1,66 @@
+Usando device: cuda
+Augmentation: zoom 0.75–2.5x, rotação 90°: sim
+Âncoras (k-means, px 416): [[22.4, 21.6], [29.6, 58.0], [59.3, 30.6]]
+Fatia de cada fonte por época: CARPK 30% (780 imagens), PUCPR 70% (4142 imagens)
+Treinando: 4922 imagens de treino + 540 de validação (5462 no split), 250 batches/época (4000 imagens sorteadas), 60 épocas.
+Época   1/60 | loss treino: 209.0331 | loss val: 142.2865 | lr 5.02e-04 | 260s  <- melhor
+Época   2/60 | loss treino: 66.6796 | loss val: 101.7283 | lr 1.00e-03 | 112s  <- melhor
+Época   3/60 | loss treino: 46.1927 | loss val: 73.5017 | lr 9.99e-04 | 101s  <- melhor
+Época   4/60 | loss treino: 38.7378 | loss val: 54.6209 | lr 9.97e-04 | 111s  <- melhor
+Época   5/60 | loss treino: 33.3735 | loss val: 65.1002 | lr 9.94e-04 | 114s
+Época   6/60 | loss treino: 31.2647 | loss val: 55.3967 | lr 9.89e-04 | 102s
+Época   7/60 | loss treino: 28.7547 | loss val: 53.5516 | lr 9.82e-04 | 124s  <- melhor
+Época   8/60 | loss treino: 26.5579 | loss val: 43.8299 | lr 9.74e-04 | 119s  <- melhor
+Época   9/60 | loss treino: 26.1632 | loss val: 41.2761 | lr 9.65e-04 | 132s  <- melhor
+Época  10/60 | loss treino: 25.2998 | loss val: 45.3009 | lr 9.55e-04 | 125s
+Época  11/60 | loss treino: 24.6332 | loss val: 37.6671 | lr 9.43e-04 | 120s  <- melhor
+Época  12/60 | loss treino: 23.3504 | loss val: 43.2475 | lr 9.30e-04 | 117s
+Época  13/60 | loss treino: 23.4617 | loss val: 39.2392 | lr 9.16e-04 | 125s
+Época  14/60 | loss treino: 21.6046 | loss val: 46.4400 | lr 9.00e-04 | 117s
+Época  15/60 | loss treino: 22.0873 | loss val: 38.2600 | lr 8.83e-04 | 111s
+Época  16/60 | loss treino: 20.7990 | loss val: 36.5203 | lr 8.66e-04 | 102s  <- melhor
+Época  17/60 | loss treino: 20.9705 | loss val: 39.1431 | lr 8.47e-04 | 92s
+Época  18/60 | loss treino: 20.6551 | loss val: 31.9159 | lr 8.27e-04 | 88s  <- melhor
+Época  19/60 | loss treino: 19.6133 | loss val: 33.4793 | lr 8.07e-04 | 79s
+Época  20/60 | loss treino: 19.9427 | loss val: 32.1770 | lr 7.85e-04 | 78s
+Época  21/60 | loss treino: 19.8816 | loss val: 36.4331 | lr 7.63e-04 | 77s
+Época  22/60 | loss treino: 19.4087 | loss val: 31.1509 | lr 7.40e-04 | 79s  <- melhor
+Época  23/60 | loss treino: 19.6433 | loss val: 30.5932 | lr 7.16e-04 | 77s  <- melhor
+Época  24/60 | loss treino: 18.6671 | loss val: 31.4422 | lr 6.91e-04 | 76s
+Época  25/60 | loss treino: 18.4138 | loss val: 30.3249 | lr 6.66e-04 | 76s  <- melhor
+Época  26/60 | loss treino: 17.8210 | loss val: 33.1267 | lr 6.41e-04 | 76s
+Época  27/60 | loss treino: 18.1525 | loss val: 35.8519 | lr 6.15e-04 | 77s
+Época  28/60 | loss treino: 18.2905 | loss val: 29.1345 | lr 5.89e-04 | 76s  <- melhor
+Época  29/60 | loss treino: 17.0896 | loss val: 28.1043 | lr 5.63e-04 | 76s  <- melhor
+Época  30/60 | loss treino: 17.6587 | loss val: 28.2543 | lr 5.37e-04 | 79s
+Época  31/60 | loss treino: 16.9898 | loss val: 28.2801 | lr 5.10e-04 | 83s
+Época  32/60 | loss treino: 16.5127 | loss val: 26.0641 | lr 4.83e-04 | 81s  <- melhor
+Época  33/60 | loss treino: 16.4956 | loss val: 29.7602 | lr 4.57e-04 | 80s
+Época  34/60 | loss treino: 15.9256 | loss val: 25.6205 | lr 4.31e-04 | 81s  <- melhor
+Época  35/60 | loss treino: 15.7573 | loss val: 26.1493 | lr 4.05e-04 | 78s
+Época  36/60 | loss treino: 15.6476 | loss val: 27.4720 | lr 3.79e-04 | 77s
+Época  37/60 | loss treino: 15.3432 | loss val: 26.4937 | lr 3.54e-04 | 77s
+Época  38/60 | loss treino: 15.2028 | loss val: 25.0379 | lr 3.29e-04 | 79s  <- melhor
+Época  39/60 | loss treino: 15.3277 | loss val: 23.4792 | lr 3.04e-04 | 80s  <- melhor
+Época  40/60 | loss treino: 14.6477 | loss val: 23.4218 | lr 2.80e-04 | 80s  <- melhor
+Época  41/60 | loss treino: 14.4225 | loss val: 23.7197 | lr 2.57e-04 | 80s
+Época  42/60 | loss treino: 15.5821 | loss val: 24.0613 | lr 2.35e-04 | 80s
+Época  43/60 | loss treino: 14.3402 | loss val: 23.4619 | lr 2.13e-04 | 77s
+Época  44/60 | loss treino: 14.3308 | loss val: 23.6410 | lr 1.93e-04 | 77s
+Época  45/60 | loss treino: 14.1153 | loss val: 23.2803 | lr 1.73e-04 | 78s  <- melhor
+Época  46/60 | loss treino: 13.8220 | loss val: 23.6959 | lr 1.54e-04 | 78s
+Época  47/60 | loss treino: 13.7780 | loss val: 24.5140 | lr 1.37e-04 | 81s
+Época  48/60 | loss treino: 13.9690 | loss val: 21.9489 | lr 1.20e-04 | 80s  <- melhor
+Época  49/60 | loss treino: 13.2337 | loss val: 23.1846 | lr 1.04e-04 | 80s
+Época  50/60 | loss treino: 13.9316 | loss val: 22.7529 | lr 9.01e-05 | 80s
+Época  51/60 | loss treino: 13.0888 | loss val: 23.1881 | lr 7.71e-05 | 78s
+Época  52/60 | loss treino: 14.1535 | loss val: 22.9392 | lr 6.53e-05 | 76s
+Época  53/60 | loss treino: 13.4312 | loss val: 21.9125 | lr 5.48e-05 | 78s  <- melhor
+Época  54/60 | loss treino: 13.2281 | loss val: 21.3366 | lr 4.56e-05 | 76s  <- melhor
+Época  55/60 | loss treino: 13.2629 | loss val: 21.9331 | lr 3.79e-05 | 76s
+Época  56/60 | loss treino: 13.6290 | loss val: 22.0221 | lr 3.15e-05 | 76s
+Época  57/60 | loss treino: 13.3175 | loss val: 21.9356 | lr 2.65e-05 | 76s
+Época  58/60 | loss treino: 13.0410 | loss val: 21.5447 | lr 2.29e-05 | 77s
+Época  59/60 | loss treino: 13.6136 | loss val: 21.6776 | lr 2.07e-05 | 77s
+Época  60/60 | loss treino: 13.3625 | loss val: 21.6823 | lr 2.00e-05 | 76s
+Treino concluído. Melhor val: 21.3366 -> T:\claude\tcc_yolo\tcc_yolo\checkpoints\yolo_lite_v2_ext_pucpr_carpk_to_ufpr_best.pt

@@ -16,6 +16,7 @@ Limiares fixados antes de olhar o teste: confiança 0,30, NMS 0,45, IoU vaga × 
 | **v2 `ext_by_lot`** (+ CARPK + PUCPR+) | PUCPR + UFPR04 (+ ext.) → UFPR05 | **0,984** | **98,1%** | 61,8% |
 | **v2 `ext_pucpr_to_ufpr`** (estacionamento novo, + CARPK + PUCPR+) | PUCPR (+ ext.) → UFPR04 + UFPR05 | **0,927** | **92,6%** | 45,9% |
 | v2 `ext_by_lot` no [CNRPark-EXT](http://cnrpark.it) (Itália, nunca visto) | PUCPR + UFPR04 (+ ext.) → CNRPark-EXT | 0,832 | 84,3% | — |
+| **v2 `ext_pucpr_plus_to_ufpr`** (só PUCPR+, ablação) | PUCPR + PUCPR+ → UFPR04 + UFPR05 | **0,941** | **93,7%** | 34,9% |
 
 A v1 tinha decorado as vagas das câmeras de treino; a v2 corrige isso (loss de *no-object* só dentro das vagas, augmentation, grade 26 × 26, âncoras por k-means) e passa nos testes de intervenção em `tcc_yolo/diagnostico/`. Treinar também com imagens em que todos os carros estão anotados ([CARPK e PUCPR+](https://lafi.github.io/LPN/)) leva o teste num estacionamento nunca visto de F1 0,655 para 0,927.
 

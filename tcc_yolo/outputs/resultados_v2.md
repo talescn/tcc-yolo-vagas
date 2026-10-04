@@ -18,6 +18,8 @@ validação (dias separados das câmeras de treino — nunca imagens de teste).
 | **v2 `ext_pucpr_to_ufpr`** (+ CARPK + PUCPR+) | PUCPR (+ ext.) → UFPR04 + UFPR05 | **0,927** | **92,6%** | **45,9%** |
 | v2 `ext_by_lot` no CNRPark-EXT | PUCPR + UFPR04 (+ ext.) → CNRPark-EXT (Itália) | 0,832 | 84,3% | —¹ |
 | v2 `ext_all_to_cnrpark` | PKLot inteiro (+ ext.) → CNRPark-EXT (Itália) | 0,813 | 82,8% | —¹ |
+| **v2 `ext_pucpr_plus_to_ufpr`** (só + PUCPR+) | PUCPR + PUCPR+ → UFPR04 + UFPR05 | **0,941** | **93,7%** | 34,9% |
+| v2 `ext_pucpr_plus_to_ufpr` no CNRPark-EXT | PUCPR + PUCPR+ → CNRPark-EXT (Itália) | **0,883** | 88,5% | —¹ |
 
 ¹ No CNRPark-EXT as vagas são quadrados menores que o carro, então o mAP contra
 elas não é informativo (item 8).
@@ -45,6 +47,13 @@ continuam como comparação).
   modelo chega a F1 0,832 com a regra oficial (IoU ≥ 0,30) e 0,884 com a regra
   de cobertura do `live_demo.py`: boa parte do erro vem da regra de decisão,
   porque as vagas desse dataset são anotadas menores que o carro.
+- Ablação (item 10): o ganho vem principalmente das 125 imagens do PUCPR+
+  (mesma câmera, todos os carros anotados): sozinhas levam o teste rigoroso a
+  F1 0,941 e o CNRPark-EXT a 0,883. O CARPK sozinho corta os falsos positivos,
+  mas deixa o recall em 72%. Repetir um treino com outra semente muda o F1 em
+  0,005 no UFPR e 0,036 no CNRPark-EXT.
+- Tempo de inferência (item 9): o sistema completo processa 29,6 quadros/s na
+  GTX 1050 Ti e 17,9 só na CPU (1,42 M parâmetros, 3,88 GFLOPs por passada).
 
 ## 1. Diagnóstico da versão 1 (testes de intervenção)
 
@@ -479,3 +488,123 @@ arquivo de paginação não cresce e o limite de memória comprometida fica baix
 cada worker do `DataLoader` reserva ~1,3 GB. 4 workers de treino deram
 `MemoryError`; 3 de treino + 0 de validação (`--val-workers 0`) rodaram com
 ~2 GB de folga, a ~76 s por época.
+
+## 9. Tempo de inferência
+
+O objetivo do TCC pede validar "a precisão e o tempo de inferência da
+arquitetura proposta". `diagnostico/tempo_inferencia.py` mede o sistema
+completo como numa câmera ao vivo — uma foto por vez — separando cada etapa
+(290 fotos 1280×720 do UFPR05 na GPU, 90 na CPU, depois de 10 de aquecimento;
+fotos já lidas uma vez, como um quadro que chega da câmera na memória).
+
+Máquina: Intel Core i5-9400F (6 núcleos), GTX 1050 Ti 4 GB, PyTorch 2.14 (CUDA 12.6).
+Modelo: `ext_by_lot` — 1.419.490 parâmetros, 3,88 GFLOPs por passada 416×416.
+
+| Etapa (ms por foto, média / p95) | GPU (GTX 1050 Ti) | Só CPU (i5-9400F) |
+|---|---|---|
+| Leitura da foto (JPEG) | 6,3 / 7,0 | 6,1 / 6,5 |
+| Redução para 416×416 + tensor | 9,8 / 11,3 | 8,3 / 8,9 |
+| Rede (forward) | 7,2 / 19,1 | 33,3 / 40,7 |
+| Decodificação + NMS | 9,9 / 19,5 | 7,7 / 18,2 |
+| Decisão das vagas (IoU) | 0,6 / 0,9 | 0,4 / 0,6 |
+| **Total** | **33,8 / 44,6** | **55,9 / 72,0** |
+| **Quadros por segundo** | **29,6** | **17,9** |
+
+- Vazão só da rede na GPU: 108 imagens/s (lote 1), 253 (lote 8), 279 (lote 16);
+  na CPU, ~30 imagens/s. Pico de memória da GPU na inferência: 377 MB.
+- Com GPU, a rede é só ~20% do tempo: o resto é leitura, redução da imagem e
+  NMS, todos na CPU. O NMS é implementação própria em Python (laço com uma
+  caixa por vez); a decodificação e o NMS rodam na CPU porque, na GPU, cada
+  passo do laço sincroniza e o tempo triplica.
+- Para monitorar vagas basta bem menos que 1 quadro por segundo (um carro leva
+  segundos para entrar ou sair): mesmo sem GPU, o sistema tem folga de mais de
+  10× e caberia em hardware mais simples.
+- A p95 da rede na GPU (19 ms) é bem maior que a média (7 ms) porque a placa
+  também desenha a tela do Windows; os números são de uma máquina de uso
+  pessoal, não de um servidor dedicado.
+
+```bash
+python diagnostico/tempo_inferencia.py --checkpoint checkpoints/yolo_lite_v2_ext_by_lot_best.pt --split by_lot
+```
+
+## 10. Ablação: CARPK × PUCPR+ e variação entre execuções
+
+Quais das caixas de carros reais explicam o salto do item 7? Três treinos novos
+no teste rigoroso (PUCPR → UFPR04 + UFPR05), com os mesmos hiperparâmetros do
+item 7 (60 épocas, zoom até 2,5×, rotações de 90°, `--balance sqrt`, limiares
+0,30 / 0,45 / 0,30):
+
+- `ext_pucpr_carpk_to_ufpr` — PUCPR + CARPK (fatias: PUCPR 70%, CARPK 30%; melhor época 54);
+- `ext_pucpr_plus_to_ufpr` — PUCPR + PUCPR+ (PUCPR 86%, PUCPR+ 14%; melhor época 56);
+- `ext_pucpr_to_ufpr_s1` — repetição do `ext_pucpr_to_ufpr` com outra semente
+  (`--seed 1`; melhor época 53), para medir quanto o resultado varia de um
+  treino para outro com a mesma configuração.
+
+### 10.1 Estacionamento novo (UFPR04 + UFPR05, 264.556 vagas)
+
+| Modelo | Caixas reais | Precisão | Recall | **F1** | Acurácia | FP | FN | F1 UFPR04 / UFPR05 | mAP@0.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| `pucpr_to_ufpr` | — | 90,82% | 51,21% | 0,6549 | 70,72% | 7.433 | 70.020 | 0,443 / 0,733 | 23,85% |
+| `ext_pucpr_carpk_to_ufpr` | CARPK | 99,64% | 71,66% | 0,8336 | 84,48% | 372 | 40.675 | 0,813 / 0,843 | 42,30% |
+| **`ext_pucpr_plus_to_ufpr`** | PUCPR+ | 95,96% | **92,27%** | **0,9408** | **93,70%** | 5.582 | **11.087** | **0,938 / 0,942** | 34,94% |
+| `ext_pucpr_to_ufpr` (semente original) | ambos | **99,70%** | 86,65% | 0,9272 | 92,62% | **368** | 19.159 | 0,919 / 0,931 | 45,92% |
+| `ext_pucpr_to_ufpr_s1` (semente 1) | ambos | 99,14% | 87,94% | 0,9321 | 93,05% | 1.096 | 17.303 | 0,926 / 0,935 | 46,69% |
+
+### 10.2 CNRPark-EXT (Itália) e CARPK de teste (drone)
+
+| Modelo | CNRPark F1, IoU ≥ 0,30 | CNRPark F1, cobertura ≥ 0,20 | Câmera 1, F1 IoU | CARPK AP@0.5 |
+|---|---|---|---|---|
+| `pucpr_to_ufpr` | 0,775 | 0,838 | 0,301 | 37,41% |
+| `ext_pucpr_carpk_to_ufpr` | 0,724 | 0,776 | 0,250 | 69,62% |
+| **`ext_pucpr_plus_to_ufpr`** | **0,883** | **0,920** | **0,447** | 55,75% |
+| `ext_pucpr_to_ufpr` (semente original) | 0,828 | 0,881 | 0,316 | **70,35%** |
+| `ext_pucpr_to_ufpr_s1` (semente 1) | 0,864 | 0,907 | 0,360 | 69,89% |
+
+### 10.3 Teste de memorização (300 imagens do UFPR)
+
+| Teste | Só PKLot | + CARPK | **+ PUCPR+** | Ambos (original) | Ambos (semente 1) |
+|---|---|---|---|---|---|
+| Recall na imagem original | 53,0% | 71,0% | **93,0%** | 86,8% | 88,9% |
+| Carro colado **fora de vaga** | 76,2% (157/206) | 70,5% (146/207) | **94,2%** (195/207) | 74,9% (155/207) | 80,3% (167/208) |
+| Carro colado em **vaga livre** | 62,2% (92/148) | 61,7% (92/149) | **94,0%** (140/149) | 83,2% (124/149) | 86,0% (129/150) |
+| Recall com a imagem deslocada 40 px | 50,5% | 69,0% | **92,4%** | 87,4% | 87,9% |
+| Detecções por imagem borrada (o certo é 0) | 2,61 | 0,02 | 0,15 | 0,02 | 0,00 |
+
+### 10.4 Leitura
+
+- **Variação entre execuções.** A mesma configuração, com duas sementes, deu
+  F1 0,927 e 0,932 no UFPR (diferença de 0,005), mas 0,828 e 0,864 no
+  CNRPark-EXT (0,036) e AP 70,4% e 69,9% no CARPK. Diferenças menores que essas
+  entre modelos treinados uma vez só não devem ser tratadas como reais — em
+  particular, a diferença entre `ext_by_lot` (0,832) e `ext_all_to_cnrpark`
+  (0,813) no CNRPark-EXT (item 8) está dentro dessa variação.
+- **O PUCPR+ explica a maior parte do ganho.** São só 125 imagens (2,7% do
+  treino), mas da mesma câmera oblíqua e com **todos** os carros anotados,
+  inclusive fora das vagas. A rede aprende o carro inteiro visto de lado: o
+  recall no estacionamento novo vai a 92%, o carro colado fora da vaga é
+  achado em 94% das vezes (contra 70–80% nos outros) e o CNRPark-EXT chega a
+  F1 0,883 (0,920 com a regra de cobertura). Contra os dois modelos
+  combinados, a vantagem é de ~0,01 no UFPR (o dobro da variação medida) e de
+  0,02–0,05 no CNRPark-EXT (próxima da variação): indício forte no UFPR,
+  moderado no CNRPark-EXT.
+- **O CARPK sozinho corta falsos positivos, mas não basta.** Com ele, os falsos
+  positivos caem de 7.433 para 372 (precisão 99,6%), mas o recall fica em
+  71,7% e o CNRPark-EXT piora (0,724, abaixo até do modelo só com PKLot). As
+  imagens de drone mostram o carro de cima, um ponto de vista diferente das
+  câmeras oblíquas; a rede pequena (1,4 M parâmetros) fica menos confiante nos
+  carros vistos de lado — com confiança 0,10 o F1 no UFPR sobe para 0,934. O
+  ganho do CARPK aparece no próprio CARPK (AP 37% → 70%).
+- **Combinados**, os dois dão a maior precisão (99,1–99,7%) e o melhor AP no
+  CARPK, mas recall menor que só com o PUCPR+.
+- **Conclusão prática:** para câmeras oblíquas fixas, o dado que mais rende é
+  um punhado de imagens **do mesmo tipo de vista** com todos os carros
+  anotados — mais que milhares de imagens de outro ponto de vista. Isso
+  sustenta a recomendação de anotar ~100 imagens completas de uma câmera nova.
+- Como só há duas sementes da configuração combinada (e uma das demais), os
+  números servem para comparar ordens de grandeza; para afirmar diferenças de
+  ~0,01, seriam necessárias mais repetições de cada configuração.
+
+```bash
+bash logs/pipeline_ablacao.sh   # 3 treinos + avaliações + diagnóstico (~4,5 h)
+python diagnostico/analise_regra_ocupacao.py --checkpoint checkpoints/yolo_lite_v2_ext_pucpr_plus_to_ufpr_best.pt --split cnrpark_test --by camera
+```

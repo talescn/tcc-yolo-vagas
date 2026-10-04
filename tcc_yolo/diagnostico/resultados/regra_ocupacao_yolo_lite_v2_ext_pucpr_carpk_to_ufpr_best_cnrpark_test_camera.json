@@ -1,0 +1,302 @@
+{
+  "camera1": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 1332,
+        "TN": 6408,
+        "FP": 1,
+        "FN": 7974
+      },
+      "precision": 0.9992498124531133,
+      "recall": 0.14313346228239845,
+      "f1": 0.2503994736347401,
+      "accuracy": 0.4925230671333121
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 5654,
+        "TN": 5694,
+        "FP": 715,
+        "FN": 3652
+      },
+      "precision": 0.8877374784110535,
+      "recall": 0.607565011820331,
+      "f1": 0.7214035087719298,
+      "accuracy": 0.7221126312440344
+    },
+    "fn_causa": {
+      "sem_deteccao": 3219,
+      "regra_rejeitou": 4755
+    }
+  },
+  "camera2": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 1165,
+        "TN": 1454,
+        "FP": 0,
+        "FN": 1476
+      },
+      "precision": 1.0,
+      "recall": 0.44112078758046197,
+      "f1": 0.6121912769311614,
+      "accuracy": 0.6395604395604395
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 1281,
+        "TN": 1422,
+        "FP": 32,
+        "FN": 1360
+      },
+      "precision": 0.9756283320639756,
+      "recall": 0.4850435441120788,
+      "f1": 0.6479514415781488,
+      "accuracy": 0.6600732600732601
+    },
+    "fn_causa": {
+      "sem_deteccao": 1272,
+      "regra_rejeitou": 204
+    }
+  },
+  "camera3": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 2948,
+        "TN": 4102,
+        "FP": 1,
+        "FN": 2420
+      },
+      "precision": 0.9996609020006781,
+      "recall": 0.5491803278688525,
+      "f1": 0.7089094625465914,
+      "accuracy": 0.7443775736458663
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 3047,
+        "TN": 4072,
+        "FP": 31,
+        "FN": 2321
+      },
+      "precision": 0.9899285250162443,
+      "recall": 0.5676229508196722,
+      "f1": 0.7215249822401136,
+      "accuracy": 0.7516629711751663
+    },
+    "fn_causa": {
+      "sem_deteccao": 2058,
+      "regra_rejeitou": 362
+    }
+  },
+  "camera4": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 6700,
+        "TN": 7220,
+        "FP": 2,
+        "FN": 2654
+      },
+      "precision": 0.9997015816174276,
+      "recall": 0.7162711139619414,
+      "f1": 0.8345789735924265,
+      "accuracy": 0.8397683397683398
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 6923,
+        "TN": 7147,
+        "FP": 75,
+        "FN": 2431
+      },
+      "precision": 0.9892826521863389,
+      "recall": 0.7401111823818687,
+      "f1": 0.8467465753424657,
+      "accuracy": 0.8488175675675675
+    },
+    "fn_causa": {
+      "sem_deteccao": 1921,
+      "regra_rejeitou": 733
+    }
+  },
+  "camera5": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 6790,
+        "TN": 9582,
+        "FP": 6,
+        "FN": 4460
+      },
+      "precision": 0.9991171277221895,
+      "recall": 0.6035555555555555,
+      "f1": 0.7525213343677268,
+      "accuracy": 0.7856800076782801
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 6980,
+        "TN": 9530,
+        "FP": 58,
+        "FN": 4270
+      },
+      "precision": 0.9917590224495595,
+      "recall": 0.6204444444444445,
+      "f1": 0.76334208223972,
+      "accuracy": 0.7923025242345715
+    },
+    "fn_causa": {
+      "sem_deteccao": 3343,
+      "regra_rejeitou": 1117
+    }
+  },
+  "camera6": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 6725,
+        "TN": 9455,
+        "FP": 10,
+        "FN": 3918
+      },
+      "precision": 0.9985152190051967,
+      "recall": 0.63187071314479,
+      "f1": 0.7739670848198873,
+      "accuracy": 0.8046548637358265
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 6936,
+        "TN": 9383,
+        "FP": 82,
+        "FN": 3707
+      },
+      "precision": 0.9883157594756341,
+      "recall": 0.6516959503899277,
+      "f1": 0.7854594870052659,
+      "accuracy": 0.8115675353093296
+    },
+    "fn_causa": {
+      "sem_deteccao": 2710,
+      "regra_rejeitou": 1208
+    }
+  },
+  "camera7": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 6413,
+        "TN": 10592,
+        "FP": 8,
+        "FN": 4101
+      },
+      "precision": 0.9987540881482635,
+      "recall": 0.6099486399086932,
+      "f1": 0.757366400944789,
+      "accuracy": 0.8053897887657478
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 6647,
+        "TN": 10534,
+        "FP": 66,
+        "FN": 3867
+      },
+      "precision": 0.9901683301057649,
+      "recall": 0.6322046794749857,
+      "f1": 0.7716955941255006,
+      "accuracy": 0.8137254901960784
+    },
+    "fn_causa": {
+      "sem_deteccao": 3295,
+      "regra_rejeitou": 806
+    }
+  },
+  "camera8": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 9099,
+        "TN": 11228,
+        "FP": 11,
+        "FN": 3746
+      },
+      "precision": 0.9987925356750823,
+      "recall": 0.7083690151810043,
+      "f1": 0.8288772489182418,
+      "accuracy": 0.8440043182195649
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 9364,
+        "TN": 11121,
+        "FP": 118,
+        "FN": 3481
+      },
+      "precision": 0.9875553680658089,
+      "recall": 0.72899961074348,
+      "f1": 0.8388050342634479,
+      "accuracy": 0.850564690250789
+    },
+    "fn_causa": {
+      "sem_deteccao": 2556,
+      "regra_rejeitou": 1190
+    }
+  },
+  "camera9": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 3848,
+        "TN": 5598,
+        "FP": 6,
+        "FN": 3512
+      },
+      "precision": 0.9984431759211209,
+      "recall": 0.5228260869565218,
+      "f1": 0.6862850008917426,
+      "accuracy": 0.728633137920395
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 4264,
+        "TN": 5461,
+        "FP": 143,
+        "FN": 3096
+      },
+      "precision": 0.967551622418879,
+      "recall": 0.5793478260869566,
+      "f1": 0.7247386759581882,
+      "accuracy": 0.7501542733724159
+    },
+    "fn_causa": {
+      "sem_deteccao": 2454,
+      "regra_rejeitou": 1058
+    }
+  },
+  "TOTAL": {
+    "iou": {
+      "confusion_matrix": {
+        "TP": 45020,
+        "TN": 65639,
+        "FP": 45,
+        "FN": 34261
+      },
+      "precision": 0.999001442361034,
+      "recall": 0.5678535840869817,
+      "f1": 0.7241085358596175,
+      "accuracy": 0.7633497740833994
+    },
+    "cobertura": {
+      "confusion_matrix": {
+        "TP": 51096,
+        "TN": 64364,
+        "FP": 1320,
+        "FN": 28185
+      },
+      "precision": 0.9748168498168498,
+      "recall": 0.6444923752223105,
+      "f1": 0.7759630059910249,
+      "accuracy": 0.7964681129927914
+    },
+    "fn_causa": {
+      "sem_deteccao": 22828,
+      "regra_rejeitou": 11433
+    }
+  }
+}

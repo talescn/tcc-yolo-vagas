@@ -27,6 +27,8 @@ data/splits.json (o CARPK de teste nunca entra no treino):
                         (comparável ao pucpr_to_ufpr: mesmo teste)
   - ext_by_lot        : PUCPR + UFPR04 + PUCPR+ + CARPK -> UFPR05
                         (comparável ao by_lot)
+  - ext_pucpr_carpk_to_ufpr / ext_pucpr_plus_to_ufpr : ablação do ext_pucpr_to_ufpr,
+                        só com o CARPK ou só com o PUCPR+ (mesmo teste)
   - carpk_test        : só teste — estacionamento TPZ do CARPK (detecção pura)
   - cnrpark_test      : só teste — CNRPark-EXT (ocupação das vagas)
   - ext_all_to_cnrpark: PUCPR + UFPR04 + UFPR05 + PUCPR+ + CARPK -> CNRPark-EXT
@@ -217,9 +219,16 @@ def add_external_splits(external, pklot):
     carpk_test = [e["filepath"] for e in external if e["lot"] == "CARPK" and e["subset"] == "test"]
     pucpr, ufpr04, ufpr05 = lot("PUCPR"), lot("UFPR04"), lot("UFPR05")
 
+    carpk_train = [f for f in ext_train if "CARPK" in f]
+    plus = [e["filepath"] for e in external if e["lot"] == "PUCPR+"]
     new = {
         "ext_pucpr_to_ufpr": {"mode": "external", "holdout": "UFPR04+UFPR05",
                               "train": pucpr + ext_train, "test": ufpr04 + ufpr05},
+        # ablação: qual das duas fontes de caixas reais explica o ganho?
+        "ext_pucpr_carpk_to_ufpr": {"mode": "external", "holdout": "UFPR04+UFPR05",
+                                    "train": pucpr + carpk_train, "test": ufpr04 + ufpr05},
+        "ext_pucpr_plus_to_ufpr": {"mode": "external", "holdout": "UFPR04+UFPR05",
+                                   "train": pucpr + plus, "test": ufpr04 + ufpr05},
         "ext_by_lot": {"mode": "external", "holdout": "UFPR05",
                        "train": pucpr + ufpr04 + ext_train, "test": ufpr05},
     }
@@ -238,7 +247,7 @@ def add_external_splits(external, pklot):
     with open(DATA_DIR / "splits.json", "w") as f:
         json.dump(splits, f)
     for k, v in new.items():
-        print(f"Split {k:18s} -> treino: {len(v['train'])} | teste: {len(v['test'])}")
+        print(f"Split {k:24s} -> treino: {len(v['train'])} | teste: {len(v['test'])}")
 
 
 def main():

@@ -128,8 +128,11 @@ def validate(model, loss_fn, val_dl, device):
 
 def train(split="by_lot", epochs=60, batch_size=16, lr=1e-3, epoch_size=4000,
           workers=6, val_images=600, max_zoom=1.6, rot90=False, balance="none", tag=None, device=None,
-          val_workers=None):
+          val_workers=None, seed=None):
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    if seed is not None:  # sorteio das imagens, augmentation e pesos iniciais
+        random.seed(seed)
+        torch.manual_seed(seed)
     print(f"Usando device: {device}")
     name = f"yolo_lite_v2_{tag or split}"
 
@@ -172,7 +175,7 @@ def train(split="by_lot", epochs=60, batch_size=16, lr=1e-3, epoch_size=4000,
     def save(path, epoch, val_loss):
         torch.save({"model_state": model.state_dict(), "epoch": epoch, "split": split,
                     "val_loss": val_loss, "anchors_px": anchors_px.tolist(), "stride": STRIDE,
-                    "max_zoom": max_zoom, "rot90": rot90, "balance": balance, "version": 2}, path)
+                    "max_zoom": max_zoom, "rot90": rot90, "balance": balance, "seed": seed, "version": 2}, path)
 
     history, best = [], float("inf")
     for epoch in range(1, epochs + 1):
@@ -230,9 +233,11 @@ if __name__ == "__main__":
     parser.add_argument("--balance", choices=["none", "sqrt"], default="none",
                         help="sorteio por fonte: none = uniforme por imagem; sqrt = fatia ∝ raiz do tamanho")
     parser.add_argument("--tag", help="sufixo do nome do checkpoint (padrão: nome do split)")
+    parser.add_argument("--seed", type=int,
+                        help="semente aleatória (repetir um treino com outra semente mede a variação entre execuções)")
     args = parser.parse_args()
 
     train(split=args.split, epochs=args.epochs, batch_size=args.batch_size, lr=args.lr,
           epoch_size=args.epoch_size, workers=args.workers, val_workers=args.val_workers,
           val_images=args.val_images,
-          max_zoom=args.max_zoom, rot90=args.rot90, balance=args.balance, tag=args.tag)
+          max_zoom=args.max_zoom, rot90=args.rot90, balance=args.balance, tag=args.tag, seed=args.seed)
