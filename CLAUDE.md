@@ -27,6 +27,8 @@ TCC de Ciência da Computação (Unianchieta), em formato de artigo: *Sistema de
 
 Ambiente: Windows + Git Bash, Python 3.12, GTX 1050 Ti (4 GB). Use `export PYTHONIOENCODING=utf-8` para a saída em português não quebrar.
 
+O projeto fica no SSD, em `T:\claude\tcc_yolo` (desde 04/10/2026; antes em `C:\Users\Tales\Downloads\tcc_yolo`). Na raiz do `T:` só o administrador cria pastas; `T:\claude` tem controle total para o usuário. Os índices `data/*.json` guardam caminhos absolutos: se o projeto mudar de pasta, rode de novo o `external_data.py` com todas as fontes (as imagens do PKLot continuam no cache do fiftyone, em `C:\Users\Tales\fiftyone`).
+
 ```bash
 # Autotestes de cada módulo (não há suíte de testes; cada arquivo testa a si mesmo)
 python anchors.py && python model.py && python losses.py
