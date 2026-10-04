@@ -1,0 +1,46 @@
+  50/300 imagens
+  100/300 imagens
+  150/300 imagens
+  200/300 imagens
+  250/300 imagens
+  300/300 imagens
+{
+  "checkpoint": "yolo_lite_v2_ext_all_to_cnrpark_best.pt",
+  "split": "cnrpark_test",
+  "imagens": 300,
+  "0_baseline_cego_sem_olhar_imagem": {
+    "acuracia": 0.4531024730107267,
+    "vagas_avaliadas": 144965,
+    "vagas_nunca_vistas_no_treino": 144965
+  },
+  "1_recall_original_%": 68.54996734160679,
+  "2_carro_colado_FORA_de_vaga_detectado_%": 67.91044776119404,
+  "3_carro_colado_em_VAGA_LIVRE_detectado_%": 81.57894736842105,
+  "4_recall_imagem_deslocada_40px_%": 66.19958341223253,
+  "5_recall_imagem_borrada_%": 0.29392553886348793,
+  "5_deteccoes_por_imagem_borrada": 0.10666666666666667,
+  "6_deteccoes_em_imagem_cinza": 0,
+  "por_estacionamento": {
+    "CNRPark-EXT": {
+      "recall_original_%": 68.54996734160679,
+      "fora_de_vaga_%": 67.91044776119404,
+      "vaga_livre_%": 81.57894736842105
+    }
+  },
+  "contagens": {
+    "orig_hit": 4198,
+    "orig_tot": 6124,
+    "fora_hit": 182,
+    "fora_tot": 268,
+    "vaga_hit": 186,
+    "vaga_tot": 228,
+    "shift_hit": 3496,
+    "shift_tot": 5281,
+    "blur_hit": 18,
+    "blur_tot": 6124,
+    "blur_dets": 32,
+    "cinza_dets": 0
+  }
+}
+
+Salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\diagnostico\resultados\resultado_yolo_lite_v2_ext_all_to_cnrpark_best_cnrpark_test.json (exemplos em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\diagnostico\resultados\exemplos_yolo_lite_v2_ext_all_to_cnrpark_best_cnrpark_test)

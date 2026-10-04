@@ -21,3 +21,8 @@ node_modules/
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# Datasets externos baixados (~4 GB; CARPK/PUCPR+ têm licença de uso própria)
+tcc_yolo/datasets/
+# Checkpoints intermediários dos treinos com dados externos (só _best/_final sobem)
+tcc_yolo/checkpoints/yolo_lite_v2_ext_*_ep*.pt

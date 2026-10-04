@@ -13,11 +13,21 @@ validação (dias separados das câmeras de treino — nunca imagens de teste).
 | v1 `by_lot` | PUCPR + UFPR04 → UFPR05 | 0,0075 | 41,6% | 1,1% |
 | v2 `by_lot` (augmentation base) | PUCPR + UFPR04 → UFPR05 | 0,964 | 95,9% | 59,7% |
 | **v2 `by_lot` (augmentation ampliada)** | PUCPR + UFPR04 → UFPR05 | **0,977** | **97,3%** | **59,6%** |
-| **v2 `pucpr_to_ufpr`** (augmentation ampliada) | PUCPR → UFPR04 + UFPR05 | **0,655** | **70,7%** | **23,9%** |
+| v2 `pucpr_to_ufpr` (augmentation ampliada) | PUCPR → UFPR04 + UFPR05 | 0,655 | 70,7% | 23,9% |
+| **v2 `ext_by_lot`** (+ CARPK + PUCPR+) | PUCPR + UFPR04 (+ ext.) → UFPR05 | **0,984** | **98,1%** | **61,8%** |
+| **v2 `ext_pucpr_to_ufpr`** (+ CARPK + PUCPR+) | PUCPR (+ ext.) → UFPR04 + UFPR05 | **0,927** | **92,6%** | **45,9%** |
+| v2 `ext_by_lot` no CNRPark-EXT | PUCPR + UFPR04 (+ ext.) → CNRPark-EXT (Itália) | 0,832 | 84,3% | —¹ |
+| v2 `ext_all_to_cnrpark` | PKLot inteiro (+ ext.) → CNRPark-EXT (Itália) | 0,813 | 82,8% | —¹ |
+
+¹ No CNRPark-EXT as vagas são quadrados menores que o carro, então o mAP contra
+elas não é informativo (item 8).
 
 Configuração recomendada: **v2 com augmentation ampliada** (`--max-zoom 2.5
---rot90`). Checkpoints: `checkpoints/yolo_lite_v2_by_lot_aug2_best.pt` e
-`checkpoints/yolo_lite_v2_pucpr_to_ufpr_best.pt`.
+--rot90`) **e caixas de carros reais** (CARPK + PUCPR+, `--balance sqrt`,
+item 7). Checkpoints: `checkpoints/yolo_lite_v2_ext_by_lot_best.pt` e
+`checkpoints/yolo_lite_v2_ext_pucpr_to_ufpr_best.pt` (os só com PKLot,
+`yolo_lite_v2_by_lot_aug2_best.pt` e `yolo_lite_v2_pucpr_to_ufpr_best.pt`,
+continuam como comparação).
 
 - O v1 não reconhecia carros: reconhecia "vaga ocupada nas câmeras que já
   conhecia". Num carro copiado para fora de uma vaga, a detecção caía de
@@ -28,6 +38,13 @@ Configuração recomendada: **v2 com augmentation ampliada** (`--max-zoom 2.5
   resultado. A dependência de posição desapareceu.
 - O que sobra no teste rigoroso é **diferença de domínio** (perspectiva,
   vegetação, uma única câmera de treino), não memorização.
+- Com caixas de carros reais (CARPK + PUCPR+), o teste rigoroso sobe de F1
+  0,655 para **0,927**: os falsos positivos caem 95% e os falsos negativos 73%
+  (item 7).
+- Num terceiro estacionamento, de outro país (CNRPark-EXT, item 8), o melhor
+  modelo chega a F1 0,832 com a regra oficial (IoU ≥ 0,30) e 0,884 com a regra
+  de cobertura do `live_demo.py`: boa parte do erro vem da regra de decisão,
+  porque as vagas desse dataset são anotadas menores que o carro.
 
 ## 1. Diagnóstico da versão 1 (testes de intervenção)
 
@@ -138,7 +155,7 @@ Análise de erros (ver `diagnostico/resultados/exemplos_yolo_lite_v2_pucpr_to_uf
   da loss. Com rótulo-proxy, a rede só recebe "não é carro" dentro das
   vagas (asfalto), então nunca aprende que árvore não é carro.
 
-## 4. `by_lot` com a augmentation ampliada (configuração recomendada)
+## 4. `by_lot` com a augmentation ampliada
 
 Mesmo split do item 2, agora com zoom até 2,5× e rotações de 90° (a mesma
 configuração do item 3). Melhor checkpoint pela validação: época 34.
@@ -191,11 +208,10 @@ detectado):
   ficou instável depois da época ~54. A saída sigmoid saturava, e a BCE ficava
   com gradiente zero ou infinito. Corrigido com logits + `BCEWithLogits` em
   fp32. Nesta GPU (Pascal), o fp16 não dá ganho de velocidade.
-- **Próximo passo**: treinar com caixas de carros reais (CARPK + PUCPR+,
-  <https://lafi.github.io/LPN/>). Isso ataca as duas fontes de erro que
-  sobram: dá exemplos negativos em toda a imagem (árvores inclusive) e mais
-  pontos de vista. O código já está pronto (`external_data.py`, splits
-  `ext_holdout_ufpr` e `ext_plus_ufpr04`).
+- **Caixas de carros reais**: o treino com CARPK + PUCPR+
+  (<https://lafi.github.io/LPN/>) atacou as duas fontes de erro que sobravam
+  — exemplos negativos em toda a imagem (árvores inclusive) e mais pontos de
+  vista. Resultados no item 7.
 
 ## 6. Como reproduzir
 
@@ -206,9 +222,260 @@ python eval.py --checkpoint checkpoints/yolo_lite_v2_by_lot_aug2_best.pt --split
 python eval.py --checkpoint checkpoints/yolo_lite_v2_pucpr_to_ufpr_best.pt --split pucpr_to_ufpr --sweep 0.1 0.2 0.3 0.4 0.5
 python diagnostico/diagnostico_memorizacao.py --checkpoint checkpoints/yolo_lite_v2_by_lot_aug2_best.pt --split by_lot
 python logs/gerar_exemplos_v2.py
+
+# Item 7 (caixas de carros reais): importar os datasets e rodar o pipeline
+python external_data.py --carpk datasets/CARPK_devkit --pucpr-plus datasets/PUCPR+_devkit \
+    --cnrpark datasets --cnrpark-labels datasets/CNRPark+EXT.csv
+bash logs/pipeline_ext.sh
+# Item 8 (CNRPark-EXT): avaliações, modelo com todos os dados, diagnóstico e figuras
+bash logs/pipeline_cnr.sh
+python diagnostico/analise_regra_ocupacao.py --checkpoint checkpoints/yolo_lite_v2_ext_by_lot_best.pt --split cnrpark_test --by camera
+python logs/figura_camera1_regra.py
 ```
 
 (O `by_lot` com augmentation base é `python train.py --split by_lot --epochs 60`,
 que gera `yolo_lite_v2_by_lot_best.pt`.)
 
 Logs completos em `logs/`.
+
+## 7. Caixas de carros reais — CARPK + PUCPR+ (`ext_pucpr_to_ufpr` e `ext_by_lot`)
+
+`external_data.py` importa dois datasets com a caixa de **todos** os carros
+(`label_mode="full"`: a loss de no-object vale na imagem inteira):
+
+- **PUCPR+** (Hsieh; Lin; Hsu, 2017): 125 imagens do PUCPR re-anotadas, ~16,9
+  mil carros. São os **mesmos arquivos** do PKLot (conferido pixel a pixel);
+  cada uma é ligada à gêmea no `index.json` e herda o dia dela, para cair do
+  mesmo lado da separação treino/validação. Todas entram no treino (o PUCPR já
+  é treino em todos os splits).
+- **CARPK** (mesmo artigo): fotos de drone a ~40 m de 4 estacionamentos. Treino
+  = as 989 imagens do conjunto de treino do devkit (6 voos, 42,3 mil carros; 1
+  voo separado para validação). As 459 imagens de teste (estacionamento TPZ,
+  47,5 mil carros) **nunca** entram no treino: viram o split `carpk_test`.
+
+Como o PUCPR+ tem só 100–125 imagens, cada fonte recebe uma fatia da época
+proporcional à raiz do seu tamanho (`--balance sqrt`): no `ext_pucpr_to_ufpr`,
+PUCPR 62%, CARPK 27%, PUCPR+ 10%. Demais hiperparâmetros iguais aos itens 3 e 4
+(60 épocas, zoom até 2,5×, rotações de 90°, limiares 0,30 / 0,45 / 0,30). Cada
+modelo é avaliado no **mesmo teste** do experimento só com PKLot equivalente.
+
+### 7.1 Estacionamento novo — PUCPR (+ externos) → UFPR04 + UFPR05
+
+Melhor checkpoint pela validação: época 55. Teste: 7.943 imagens, 264.556 vagas.
+
+| Métrica | `pucpr_to_ufpr` (só PKLot) | **`ext_pucpr_to_ufpr`** |
+|---|---|---|
+| mAP@0.5 | 23,85% | **45,92%** |
+| Precisão | 90,82% | **99,70%** |
+| Recall | 51,21% | **86,65%** |
+| F1 | 0,6549 | **0,9272** |
+| Acurácia | 70,72% | **92,62%** |
+| TP / TN | 73.499 / 113.604 | 124.360 / 120.669 |
+| FP / FN | 7.433 / 70.020 | **368 / 19.159** |
+| F1 UFPR04 / UFPR05 | 0,4426 / 0,7334 | **0,9188 / 0,9311** |
+
+Sensibilidade ao limiar de confiança:
+
+| conf | Precisão | Recall | F1 | Acurácia |
+|---|---|---|---|---|
+| 0,10 | 0,9935 | 0,9393 | 0,9656 | 0,9637 |
+| 0,20 | 0,9961 | 0,9026 | 0,9471 | 0,9453 |
+| **0,30** | **0,9970** | **0,8665** | **0,9272** | **0,9262** |
+| 0,40 | 0,9975 | 0,8265 | 0,9040 | 0,9047 |
+| 0,50 | 0,9979 | 0,7794 | 0,8752 | 0,8795 |
+
+- Os **falsos positivos caíram 95%** (7.433 → 368): com todos os carros
+  anotados, a rede finalmente recebe "não é carro" em árvores, gramado e
+  calçadas — a fonte de erro apontada no item 3.
+- Os **falsos negativos caíram 73%**: o CARPK mostra carros em todas as
+  orientações, inclusive na diagonal, que era o erro típico no UFPR04
+  (F1 0,44 → 0,92).
+- O modelo ficou mais bem calibrado: o limiar fixado a priori (0,30) já dá
+  F1 0,93; antes, só com 0,10 o F1 chegava a 0,81.
+
+### 7.2 Câmera nova — PUCPR + UFPR04 (+ externos) → UFPR05
+
+Melhor checkpoint pela validação: época 48. Teste: 4.152 imagens, 166.080 vagas.
+
+| Métrica | `by_lot_aug2` (só PKLot) | **`ext_by_lot`** |
+|---|---|---|
+| mAP@0.5 | 59,57% | **61,76%** |
+| Precisão | 99,24% | **99,34%** |
+| Recall | 96,18% | **97,40%** |
+| F1 | 0,9768 | **0,9836** |
+| Acurácia | 97,32% | **98,09%** |
+| TP / TN | 93.700 / 67.937 | 94.892 / 68.020 |
+| FP / FN | 717 / 3.726 | 634 / 2.534 |
+
+Sensibilidade ao limiar de confiança:
+
+| conf | Precisão | Recall | F1 | Acurácia |
+|---|---|---|---|---|
+| 0,10 | 0,9848 | 0,9923 | 0,9885 | 0,9865 |
+| 0,20 | 0,9908 | 0,9844 | 0,9876 | 0,9855 |
+| **0,30** | **0,9934** | **0,9740** | **0,9836** | **0,9809** |
+| 0,40 | 0,9946 | 0,9602 | 0,9771 | 0,9736 |
+| 0,50 | 0,9956 | 0,9418 | 0,9679 | 0,9634 |
+
+Aqui o ganho é menor porque o UFPR04 (mesmo estacionamento do teste, outro
+andar) já está no treino: sobra pouco erro para corrigir.
+
+### 7.3 Teste de memorização
+
+| Teste | `pucpr_to_ufpr` | **`ext_pucpr_to_ufpr`** | `by_lot_aug2` | **`ext_by_lot`** |
+|---|---|---|---|---|
+| Recall na imagem original | 53,0% | **86,8%** | 96,3% | **97,3%** |
+| Carro colado **fora de vaga** | 76,2% (157/206) | 74,9% (155/207) | 84,7% (210/248) | 81,9% (203/248) |
+| Carro colado em **vaga livre** | 62,2% (92/148) | **83,2%** (124/149) | 96,2% (175/182) | 94,0% (171/182) |
+| Recall com a imagem deslocada 40 px | 50,5% | **87,4%** | 97,2% | 96,9% |
+| Detecções por imagem **borrada** (σ = 10; o certo é 0) | 2,61 | **0,02** | 3,26 | **0,007** |
+
+O deslocamento de 40 px não muda o recall (86,8% → 87,4%): não há dependência
+de posição. O teste da imagem borrada até os carros virarem manchas mostra
+outro vício dos modelos treinados só com rótulo-proxy: eles "veem" cerca de 3
+carros por imagem nas manchas. Com caixas reais, isso desaparece.
+
+### 7.4 Detecção pura no CARPK de teste (estacionamento TPZ, visão de drone)
+
+GT = caixas reais de todos os carros (459 imagens, 47.500 carros); não há vagas
+anotadas, então só o AP@0,5 se aplica.
+
+| Modelo | Viu CARPK no treino? | AP@0.5 |
+|---|---|---|
+| `pucpr_to_ufpr` | não | 37,41% |
+| `by_lot_aug2` | não | 51,53% |
+| `ext_pucpr_to_ufpr` | sim (outros estacionamentos) | **70,35%** |
+| `ext_by_lot` | sim (outros estacionamentos) | 67,34% |
+
+Os modelos treinados só com câmeras oblíquas do PKLot já acham parte dos
+carros vistos de cima (37–52%), sinal de que aprenderam a forma do carro. Os
+modelos com CARPK veem o mesmo tipo de imagem (drone, mesma altura) em outros
+estacionamentos, por isso o AP sobe para ~70%.
+
+Ressalvas para o texto:
+- O mAP no UFPR continua medido contra as caixas das **vagas** (rótulo-proxy).
+  Os modelos novos desenham a caixa do **carro**, que difere da vaga, então o
+  mAP no UFPR subestima a detecção; a medida limpa de detecção é o AP no CARPK.
+- O CNRPark-EXT (9 câmeras, Itália) entra como terceiro estacionamento de
+  teste no item 8.
+
+Figuras: `outputs/exemplos_predicoes_v2_ext_pucpr_to_ufpr/` e
+`outputs/exemplos_predicoes_v2_ext_by_lot/` (mesmas cores do item 4).
+
+## 8. Terceiro estacionamento — CNRPark-EXT (Itália, 9 câmeras)
+
+O CNRPark-EXT (Amato et al., 2017) é um estacionamento da área de pesquisa do
+CNR em Pisa, fotografado por 9 câmeras com ângulos bem diferentes dos do PKLot,
+com sol, nublado e chuva. Entra **só como teste** (split `cnrpark_test`):
+nenhum modelo treinou com ele.
+
+- 4.081 fotos 1000×750 com rótulo (197 sem rótulo foram ignoradas), 144.965
+  vagas, 54,7% ocupadas (marcar tudo como ocupado daria 54,7% de acurácia).
+  Sol: 1.780 fotos; nublado: 1.244; chuva: 1.057.
+- A ocupação vem do `CNRPark+EXT.csv` (http://cnrpark.it, licença ODbL); as
+  vagas, de `camera1–9.csv`. **As vagas são quadrados** (a região de recorte
+  usada pelos autores), menores que o carro e nem sempre centrados nele — não
+  polígonos como no PKLot. O mAP aqui é medido contra esses quadrados e não
+  significa muito; o que vale é a ocupação.
+
+### 8.1 Os modelos no CNRPark-EXT (regra oficial: IoU ≥ 0,30, confiança 0,30)
+
+| Modelo | Treino | Precisão | Recall | **F1** | Acurácia | mAP@0.5 |
+|---|---|---|---|---|---|---|
+| `pucpr_to_ufpr` | PUCPR | 99,16% | 63,66% | 0,7754 | 79,83% | 34,01% |
+| `by_lot_aug2` | PUCPR + UFPR04 | 99,35% | 63,77% | 0,7768 | 79,96% | 33,48% |
+| `ext_pucpr_to_ufpr` | PUCPR + PUCPR+ + CARPK | 99,79% | 70,82% | 0,8284 | 83,96% | 56,88% |
+| **`ext_by_lot`** | PUCPR + UFPR04 + PUCPR+ + CARPK | 99,78% | 71,41% | **0,8324** | **84,28%** | 55,57% |
+| `ext_all_to_cnrpark` | PKLot inteiro + PUCPR+ + CARPK | 99,58% | 68,74% | 0,8133 | 82,75% | 46,81% |
+
+- As caixas de carros reais ajudam também num estacionamento de outro país:
+  F1 +0,05 e falsos positivos de ~400 para ~120.
+- Quase todo o erro é de **vaga ocupada marcada como livre** (precisão de 99,6–99,8%).
+- **Mais PKLot não ajudou**: o `ext_all_to_cnrpark` (que também viu o UFPR05)
+  ficou um pouco abaixo do `ext_by_lot`. Com 5 fontes no `--balance sqrt`, as
+  imagens com caixas reais caíram de 24% para 18% de cada época, e as âncoras
+  do k-means ficaram maiores (menor âncora 23×34 px contra 22×25 px). Como cada
+  configuração foi treinada uma vez só, diferenças de ~0,02 no F1 podem ser
+  variação entre execuções; o que dá para afirmar é que acrescentar o terceiro
+  conjunto de câmeras do PKLot não trouxe ganho no CNRPark-EXT.
+
+Treino do `ext_all_to_cnrpark`: 11.882 imagens de treino + 600 de validação
+(dias do PKLot e um voo do CARPK), fatias PUCPR 28%, UFPR04 27%, UFPR05 27%,
+CARPK 13%, PUCPR+ 5%; melhor época 56; AP no CARPK de teste 69,91%. Workers:
+3 de treino e 0 de validação (ver nota de memória no fim).
+
+Por câmera (F1, regra IoU ≥ 0,30):
+
+| Câmera | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| `pucpr_to_ufpr` | 0,301 | 0,742 | 0,761 | 0,851 | 0,827 | 0,836 | 0,810 | 0,841 | 0,783 |
+| `ext_by_lot` | **0,229** | 0,765 | 0,852 | 0,922 | 0,869 | 0,902 | 0,856 | 0,906 | 0,883 |
+| `ext_all_to_cnrpark` | **0,217** | 0,749 | 0,825 | 0,919 | 0,859 | 0,868 | 0,833 | 0,908 | 0,816 |
+
+### 8.2 Regra de ocupação: IoU × razão de cobertura
+
+A câmera 1 tem recall de 12–19% em todos os modelos. `diagnostico/analise_regra_ocupacao.py`
+separa cada vaga ocupada perdida em "nenhuma detecção encosta na vaga" e
+"há detecção sobre a vaga, mas o IoU ficou abaixo de 0,30", e compara com a
+regra de cobertura |vaga ∩ carro| / |vaga| ≥ 0,20 — a regra que o
+`live_demo.py` já usava, fixada antes destes testes (fundamentação, 2.3.1).
+
+| Teste (modelo) | F1 IoU ≥ 0,30 | F1 cobertura ≥ 0,20 | Precisão cobertura | Vagas perdidas pelo IoU: sem detecção / regra rejeitou |
+|---|---|---|---|---|
+| CNRPark-EXT, câmera 1 (`ext_by_lot`) | 0,229 | **0,839** | 87,9% | 1.449 / **6.654** |
+| CNRPark-EXT, total (`ext_by_lot`) | 0,832 | **0,884** | 96,8% | 10.785 / 11.882 |
+| CNRPark-EXT, total (`ext_all_to_cnrpark`) | 0,813 | **0,873** | 95,9% | 12.222 / 12.561 |
+| UFPR04 + UFPR05 (`ext_pucpr_to_ufpr`) | 0,927 | 0,931 | 95,2% | 5.180 / 13.979 |
+| UFPR05 (`ext_by_lot`) | **0,984** | 0,968 | 95,0% | 271 / 2.263 |
+
+![Câmera 1](../diagnostico/resultados/regra_ocupacao_cnrpark_camera1.jpg)
+
+Na câmera 1 o detector **acha** os carros (caixas ciano), mas os quadrados de
+vaga do CNRPark são bem menores que o carro: o IoU fica em 0,13–0,26 e a vaga
+sai como livre (amarelo). Leitura para o texto:
+
+- O IoU penaliza a diferença de tamanho entre a caixa do carro e a anotação da
+  vaga; a cobertura não. Quando a vaga é anotada menor que o carro (CNRPark),
+  a cobertura recupera o recall (F1 0,83 → 0,88).
+- Quando as vagas são polígonos justos em fileiras densas (PKLot), a cobertura
+  troca precisão por recall — a caixa de um carro invade a vaga vizinha — e o
+  F1 fica igual ou cai (0,984 → 0,968 no UFPR05).
+- Não existe regra melhor em geral: a escolha depende de como as vagas foram
+  anotadas, o que reforça a calibração por câmera. A regra oficial continua
+  sendo IoU ≥ 0,30 (fixada a priori); a cobertura entra como análise.
+
+### 8.3 Clima no CNRPark-EXT (`ext_all_to_cnrpark`)
+
+| Clima | Fotos | F1 IoU ≥ 0,30 | F1 cobertura ≥ 0,20 | Vagas perdidas: sem detecção / regra rejeitou |
+|---|---|---|---|---|
+| Nublado | 1.244 | 0,869 | 0,918 | 2.177 / 3.144 |
+| Chuva | 1.057 | 0,854 | 0,909 | 1.914 / 2.788 |
+| **Sol** | 1.780 | **0,754** | **0,823** | **8.131** / 6.629 |
+
+No sol, a maioria das vagas perdidas não tem nenhuma detecção: sombras duras
+e reflexos atrapalham o detector, ao contrário do PKLot, em que sol e nublado
+ficam parecidos.
+
+### 8.4 Teste de memorização no CNRPark-EXT
+
+| Teste | `ext_by_lot` | `ext_all_to_cnrpark` |
+|---|---|---|
+| Recall na imagem original | 71,7% | 68,5% |
+| Carro colado **fora de vaga** | 73,1% (198/271) | 67,9% (182/268) |
+| Carro colado em **vaga livre** | 78,1% (178/228) | 81,6% (186/228) |
+| Recall com a imagem deslocada 40 px | 69,7% | 66,2% |
+| Detecções por imagem borrada | 0,013 | 0,107 |
+
+Num estacionamento que nenhum modelo viu, o carro fora da vaga é detectado
+quase tanto quanto dentro, e deslocar a imagem muda pouco o recall: não há
+posição de vaga para decorar.
+
+Figuras: `outputs/exemplos_predicoes_v2_ext_all_to_cnrpark/` (limiares 0,30 / 0,30).
+Os erros visíveis são carros grandes cortados pela borda da foto, carros escuros
+na sombra e, raramente, motos detectadas como carro.
+
+**Nota de memória (Windows):** com o disco C: quase cheio (5,8 GB livres), o
+arquivo de paginação não cresce e o limite de memória comprometida fica baixo;
+cada worker do `DataLoader` reserva ~1,3 GB. 4 workers de treino deram
+`MemoryError`; 3 de treino + 0 de validação (`--val-workers 0`) rodaram com
+~2 GB de folga, a ~76 s por época.

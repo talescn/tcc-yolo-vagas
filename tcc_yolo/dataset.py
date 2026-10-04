@@ -183,6 +183,7 @@ class PKLotYoloDataset(Dataset):
             "orig_h": orig_h,
             "all_spots": sample["all_spots"],  # polígonos originais, para o eval.py
             "lot": sample.get("lot", "PKLot"),
+            "camera": sample.get("camera", sample.get("lot", "PKLot")),
             "weather": sample.get("weather", ""),
             "label_mode": sample.get("label_mode", "proxy"),
             "spots_416": spots,

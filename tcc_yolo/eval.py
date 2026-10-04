@@ -137,22 +137,24 @@ def print_metrics(title, m):
 
 
 def evaluate(checkpoint_path, split="by_lot", conf_thresh=0.3, nms_iou=0.45,
-             map_iou_thresh=0.5, spatial_iou_thresh=0.3, sweep=None, device=None):
+             map_iou_thresh=0.5, spatial_iou_thresh=0.3, sweep=None, workers=3, by="lot", device=None):
     """sweep: lista de limiares de confiança para a tabela de sensibilidade
-    (análise de sensibilidade — o limiar padrão continua fixado a priori)."""
+    (análise de sensibilidade — o limiar padrão continua fixado a priori).
+    workers: cada worker do DataLoader reserva ~2 GB de memória no Windows.
+    by: agrupamento das métricas parciais — "lot", "weather" ou "camera"."""
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
     model, cfg = load_model(checkpoint_path, device)
 
     test_ds = PKLotYoloDataset.from_split(split, "test")
-    test_dl = DataLoader(test_ds, batch_size=8, shuffle=False, collate_fn=collate_fn, num_workers=4)
+    test_dl = DataLoader(test_ds, batch_size=8, shuffle=False, collate_fn=collate_fn, num_workers=workers)
     print(f"Avaliando {len(test_ds)} imagens do split '{split}' (holdout de teste).")
 
     # Decodifica no menor limiar pedido; limiares maiores são filtros sobre
     # o mesmo resultado (o NMS só suprime caixas por outras de score maior).
     conf_min = min([conf_thresh] + list(sweep or []))
     all_pred_boxes_416, all_pred_scores, all_gt_boxes_416 = [], [], []
-    per_image = []  # (caixas na imagem original, scores, vagas, estacionamento)
+    per_image = []  # (caixas na imagem original, scores, vagas, grupo — ver `by`)
 
     try:
         from tqdm import tqdm
@@ -173,7 +175,7 @@ def evaluate(checkpoint_path, split="by_lot", conf_thresh=0.3, nms_iou=0.45,
                 boxes, scores = boxes[keep].cpu(), scores[keep].cpu()
                 meta = metas[b]
                 per_image.append((rescale_boxes(boxes, meta["orig_w"], meta["orig_h"]), scores,
-                                  meta["all_spots"], meta["lot"]))
+                                  meta["all_spots"], meta[by]))
                 above = scores > conf_thresh
                 boxes, scores = boxes[above], scores[above]
 
@@ -202,7 +204,7 @@ def evaluate(checkpoint_path, split="by_lot", conf_thresh=0.3, nms_iou=0.45,
     print(f"\n=== Detecção (espaço 416x416) ===")
     print(f"AP@IoU={map_iou_thresh}: {ap:.4f}")
 
-    # Mapeamento espacial (pilar 3): caixas reprojetadas x vagas, por estacionamento
+    # Mapeamento espacial (pilar 3): caixas reprojetadas x vagas, por grupo (`by`)
     def spatial(conf):
         by_lot = {}
         for boxes_orig, scores, spots, lot in per_image:
@@ -217,6 +219,9 @@ def evaluate(checkpoint_path, split="by_lot", conf_thresh=0.3, nms_iou=0.45,
                 {lot: confusion_and_metrics(t, p) for lot, (t, p) in sorted(by_lot.items())})
 
     spatial_metrics, per_lot = spatial(conf_thresh)
+    if not any(spots for _, _, spots, _ in per_image):  # ex.: CARPK — só detecção pura
+        print("\n(sem vagas anotadas neste split: mapeamento espacial não se aplica)")
+        return {"AP": ap}
     print_metrics(f"\n=== Mapeamento espacial Ocupado/Livre (IoU >= {spatial_iou_thresh}) ===",
                   spatial_metrics)
     if len(per_lot) > 1:
@@ -237,12 +242,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--split", default="by_lot",
-                        help="by_lot | by_weather | ext_holdout_ufpr | ext_plus_ufpr04")
+                        help="by_lot | by_weather | pucpr_to_ufpr | ext_pucpr_to_ufpr | ext_by_lot | carpk_test | cnrpark_test")
     parser.add_argument("--conf-thresh", type=float, default=0.3)
     parser.add_argument("--spatial-iou-thresh", type=float, default=0.3)
+    parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--by", choices=["lot", "weather", "camera"], default="lot",
+                        help="agrupa as métricas parciais por estacionamento, clima ou câmera")
     parser.add_argument("--sweep", type=float, nargs="*",
                         help="limiares de confiança para a tabela de sensibilidade, ex.: 0.1 0.2 0.3 0.5")
     args = parser.parse_args()
 
     evaluate(args.checkpoint, split=args.split, conf_thresh=args.conf_thresh,
-              spatial_iou_thresh=args.spatial_iou_thresh, sweep=args.sweep)
+              spatial_iou_thresh=args.spatial_iou_thresh, sweep=args.sweep, workers=args.workers, by=args.by)

@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT))
 
 from model import load_model  # noqa: E402
 from anchors import decode_predictions, nms, box_iou, IMG_SIZE  # noqa: E402
-from dataset import PKLotYoloDataset  # noqa: E402
+from dataset import PKLotYoloDataset, load_index  # noqa: E402
 
 OUT_DIR = Path(__file__).resolve().parent / "resultados"
 
@@ -107,7 +107,7 @@ def random_free_location(w, h, all_spots, rng, tries=200):
 def blind_baseline(split):
     """Prevê cada vaga pela taxa de ocupação dela no treino (chave = lote + bbox)."""
     data = ROOT / "data"
-    index = {s["filepath"]: s for s in json.load(open(data / "index.json"))}
+    index = {s["filepath"]: s for s in load_index()}  # PKLot + externos (CNRPark-EXT)
     splits = json.load(open(data / "splits.json"))[split]
 
     def key(s, sp):
