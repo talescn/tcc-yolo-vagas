@@ -1,0 +1,6 @@
+Checkpoint: yolo_lite_v2_ext_by_lot_best.pt | split: by_lot | confiança 0.3
+| lot | F1 IoU>=0.3 | recall IoU | F1 cobertura>=0.2 | recall cobertura | precisão cobertura | FN (IoU): sem detecção / regra rejeitou |
+|---|---|---|---|---|---|---|
+| UFPR05 | 0.9836 | 0.9740 | 0.9678 | 0.9859 | 0.9503 | 271 / 2263 |
+| TOTAL | 0.9836 | 0.9740 | 0.9678 | 0.9859 | 0.9503 | 271 / 2263 |
+Salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\diagnostico\resultados\regra_ocupacao_yolo_lite_v2_ext_by_lot_best_by_lot.json

@@ -9,7 +9,7 @@ o enquadramento exige marcar as vagas novamente.
 python spot_calibrator.py --source 0 --output vagas_estacionamento.json
 
 python live_demo.py --source 0 --spots vagas_estacionamento.json `
-  --checkpoint checkpoints/yolo_lite_v2_by_lot_aug2_best.pt
+  --checkpoint checkpoints/yolo_lite_v2_ext_by_lot_best.pt
 ```
 
 Na tela de calibração, clique nos vértices de uma vaga e pressione `N` para
@@ -21,11 +21,11 @@ Uma vaga é classificada como ocupada quando a caixa de um veículo cobre ao
 menos 20% de sua área. Esse limiar pode ser ajustado em `live_demo.py` na
 variável `spatial_iou_thresh`.
 
-Importante: essa calibração resolve a parte espacial. O checkpoint da versão 2
-(`yolo_lite_v2_by_lot_aug2_best.pt`) foi corrigido para reconhecer carros e não
-a posição das vagas do PKLot (ver `outputs/resultados_v2.md`). Em um
-estacionamento totalmente novo, o desempenho cai (F1 0,65 no teste
-PUCPR → UFPR), principalmente por falsos positivos em vegetação e carros vistos
-de lado. A etapa seguinte é treinar com caixas de carros reais (CARPK + PUCPR+,
-`external_data.py`) e, se possível, rotular algumas imagens da câmera nova para
-calibrar o limiar de confiança.
+Importante: essa calibração resolve a parte espacial. O checkpoint
+recomendado (`yolo_lite_v2_ext_by_lot_best.pt`) foi treinado no PKLot e em
+imagens com todos os carros anotados (CARPK e PUCPR+), reconhece carros e não a
+posição das vagas (ver `outputs/resultados_v2.md`). No teste num
+estacionamento totalmente novo (PUCPR → UFPR), o treino com essas imagens levou
+o F1 de 0,65 para 0,93 e quase zerou os falsos positivos em vegetação. Se for
+possível, rotule algumas imagens da câmera nova para conferir o limiar de
+confiança.

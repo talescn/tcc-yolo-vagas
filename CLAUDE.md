@@ -14,8 +14,8 @@ TCC de Ciência da Computação (Unianchieta), em formato de artigo: *Sistema de
 - `pagina_tcc/` — a página de apresentação. O código-fonte (Vite + React + TypeScript + Tailwind v4 + componentes shadcn/ui (Radix, adaptados em `src/components/ui/`) + Motion + fonte Overpass) fica na raiz da pasta; `npm run build` (dentro de `pagina_tcc/`) gera `site/index.html` (JS, CSS e fonte embutidos) e copia `public/` (`img/`, `modelo/` com os pesos da rede, `exemplos/` com fotos e vídeo da seção "Teste você mesmo"); abre direto no navegador. `.claude/launch.json` serve `pagina_tcc/site` com `python -m http.server 8765` (configuração `pagina-tcc`); `npm run dev` abre o modo de desenvolvimento (configuração `pagina-tcc-dev`, porta 5173). Não edite `site/index.html` à mão: ele é gerado. Os dados reais do modelo exibidos na página ficam em `src/dados/dados.json` e `src/dados/dia.json`.
 - Seção "Teste você mesmo": a própria rede roda no navegador (`src/rede/`: WebGPU; sem ele, JavaScript num Web Worker), com a mesma redução para 416 × 416 do PIL. Pesos e exemplos são arquivos `.js` que se registram via `__tccRecurso(...)` e carregam por `<script src>`, porque em `file://` o navegador não deixa ler pixels nem fazer `fetch` de arquivos locais. Se o checkpoint mudar, rode `python pagina_tcc/scripts/exportar_rede.py --vetores <pasta>` e confira com `node --experimental-strip-types pagina_tcc/scripts/testar_rede.ts <pasta>` (tem de dar as mesmas decisões do PyTorch); `scripts/exportar_exemplos.py` refaz fotos, vídeo (precisa do ffmpeg) e `dia.json`.
 - `tcc_yolo/brag/` — vídeos gerados pela skill `/brag`; não são código-fonte.
-- `tcc_yolo/datasets/` — datasets externos baixados (~4 GB, **fora do git**): `CARPK_devkit/` e `PUCPR+_devkit/` (formato devkit, entrada do `external_data.py`) e o CNRPark-EXT (`FULL_IMAGE_1000x750/` por clima/dia/câmera, `camera1–9.csv` com as vagas e o `.tar` original). Ainda não foram processados (não há `data/index_external.json`).
-- Git: repositório `talescn/tcc-yolo-vagas` no GitHub; mudanças entram na `main` por pull request a partir de um branch.
+- `tcc_yolo/datasets/` — datasets externos baixados (~4 GB, ignorados pelo git): `CARPK_devkit/` e `PUCPR+_devkit/` (formato devkit, já importados em `data/index_external.json` por `external_data.py`) e o CNRPark-EXT (`FULL_IMAGE_1000x750/` por clima/dia/câmera, `camera1–9.csv` com as vagas em coordenadas 2592×1944 e o `.tar` original). O CNRPark-EXT entra só como teste (`--cnrpark`, split `cnrpark_test`); a ocupação vem de `datasets/CNRPark+EXT.csv` (baixado em 04/10/2026, releases de `github.com/fabiocarrara/deep-parking`). Suas vagas são quadrados menores que o carro, não polígonos. O `.tar` original já foi extraído e só ocupa espaço.
+- Git: repositório `talescn/tcc-yolo-vagas` no GitHub; mudanças entram na `main` por pull request a partir de um branch. `tcc_yolo/checkpoints/`, `tcc_yolo/data/` e o build `pagina_tcc/site/` **são versionados** (depois de `npm run build`, o `site/` também entra no commit); PDFs ficam fora pelo `.gitignore`. `tcc_yolo/datasets/` está no `.gitignore`; mesmo assim, adicione arquivos pelo nome, nunca com `git add -A`/`git add .`.
 
 ## Restrições do projeto (vêm do orientador)
 
@@ -42,7 +42,13 @@ python diagnostico/diagnostico_memorizacao.py --checkpoint checkpoints/yolo_lite
 
 # Dados
 python data_prep.py --add-splits   # só acrescenta o split pucpr_to_ufpr ao splits.json
-python external_data.py --carpk datasets/CARPK_devkit --pucpr-plus datasets/PUCPR+_devkit   # gera data/index_external.json
+python external_data.py --carpk datasets/CARPK_devkit --pucpr-plus datasets/PUCPR+_devkit   # gera data/index_external.json + splits externos
+#   + --cnrpark datasets --cnrpark-labels datasets/CNRPark+EXT.csv (o índice é reescrito a cada execução: passe todas as fontes)
+
+# Configuração atual (caixas de carros reais): treinos, avaliações, diagnóstico, CARPK e figuras (~3 h)
+bash logs/pipeline_ext.sh
+bash logs/pipeline_cnr.sh   # CNRPark-EXT: avalia os modelos, treina ext_all_to_cnrpark (~1,5 h)
+python diagnostico/analise_regra_ocupacao.py --checkpoint checkpoints/yolo_lite_v2_ext_by_lot_best.pt --split cnrpark_test --by camera
 ```
 
 Cuidados:
@@ -50,12 +56,14 @@ Cuidados:
 - No Windows os `DataLoader` com `num_workers>0` só funcionam em scripts salvos em arquivo com `if __name__ == "__main__":` — rodar Python via stdin (`python - <<EOF`) trava os workers.
 - `requirements.txt` está incompleto: o código também usa `opencv-python` (`live_demo.py`, `spot_calibrator.py`), `matplotlib` (`visualize.py`) e `tqdm` (opcional).
 - Um treino de 60 épocas leva ~65–75 min nesta GPU. Treine em fp32: o AMP não acelera na 1050 Ti e já desestabilizou um treino.
+- Use `--workers 3 --val-workers 0` no treino (o `eval.py` já usa 3): cada worker do `DataLoader` reserva ~1,3–2 GB de memória comprometida no Windows; com o disco C: quase cheio (o arquivo de paginação não cresce) e os programas do usuário abertos, mais workers estouram o limite — o treino trava, dá `MemoryError` ou OOM na GPU com VRAM livre. Confira a folga com `(Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory`.
 
 ## Arquitetura do código
 
 O fluxo atravessa vários arquivos e depende de convenções compartilhadas:
 
-- **Índice e splits** (`data/`): `data_prep.py` gera `index.json` (uma entrada por imagem: `car_boxes`, `all_spots` com bbox+status, `lot`, `weather`) e `splits.json`. `external_data.py` gera `index_external.json` com `label_mode="full"`; `dataset.load_index()` junta os dois.
+- **Índice e splits** (`data/`): `data_prep.py` gera `index.json` (uma entrada por imagem: `car_boxes`, `all_spots` com bbox+status, `lot`, `weather`) e `splits.json`. `external_data.py` gera `index_external.json` (CARPK e PUCPR+ com `label_mode="full"`; CNRPark-EXT como `proxy`, só teste); `dataset.load_index()` junta os dois. As 125 imagens do PUCPR+ são os mesmos arquivos do PUCPR do PKLot: cada entrada guarda `twin` e herda clima, vagas e `group` (dia) da gêmea.
+- **Validação e sorteio** (`train.py`): `split_train_val` separa dias inteiros do PKLot como antes (validação idêntica à dos splits antigos); entradas com `group` (PUCPR+ → dia da gêmea, CARPK → voo) seguem o grupo, e cada fonte externa com ≥ 3 grupos cede 1 a cada 10 para a validação. `--balance sqrt` usa `WeightedRandomSampler` com fatia por fonte ∝ √(nº de imagens).
 - **Rótulo-proxy**: no PKLot a "caixa do carro" é a caixa da vaga ocupada (`label_mode="proxy"`). Por isso `dataset.py` produz uma `valid_mask` (células dentro de vagas anotadas) e `losses.py` só aplica a loss de *no-object* dentro dela — fora das vagas não se sabe se há carro. Para dados `full`, a máscara é a imagem inteira.
 - **Configuração no checkpoint**: grade 26×26 (stride 16), âncoras calculadas por k-means em `train.py` e salvas no `.pt` (`anchors_px`, `stride`). Sempre carregue com `model.load_model()`, que devolve `(modelo, cfg)` e também reconhece checkpoints v1 (stride 32, âncoras antigas). Passe `cfg["anchors_grid"]`/`cfg["stride"]` para `decode_predictions`.
 - **Logits vs probabilidades**: `model(x, raw=True)` devolve logits para a loss (`BCEWithLogits`); `model(x)` devolve sigmoid aplicada, que é o que `anchors.decode_predictions` espera.
@@ -66,6 +74,8 @@ O fluxo atravessa vários arquivos e depende de convenções compartilhadas:
 ## Protocolo experimental (não quebre)
 
 - **Splits**: `by_lot` (PUCPR+UFPR04 → UFPR05), `pucpr_to_ufpr` (PUCPR → UFPR04+UFPR05, o teste rigoroso), `by_weather` (holdout Rainy). UFPR04 e UFPR05 são o **mesmo estacionamento** fotografado de andares diferentes; `by_weather` usa as mesmas câmeras no treino e no teste e mede memorização, não generalização.
+- **Splits externos**: `ext_pucpr_to_ufpr` e `ext_by_lot` acrescentam PUCPR+ (todo) e o treino do CARPK aos splits acima; avalie-os com `--split pucpr_to_ufpr` / `--split by_lot` (mesmo teste). `ext_all_to_cnrpark` treina com o PKLot inteiro + externos. `carpk_test` (459 imagens do estacionamento TPZ, nunca treinado) mede só detecção (AP com caixas reais); `cnrpark_test` (4.081 fotos, 9 câmeras) mede ocupação — use `eval.py --by camera|weather` para as parciais.
+- **Resultados atuais** (limiares oficiais): `ext_pucpr_to_ufpr` F1 0,927 (era 0,655 só com PKLot), `ext_by_lot` F1 0,984 (era 0,977); AP no CARPK de teste 70,4% / 67,3%. No CNRPark-EXT: `ext_by_lot` F1 0,832 (0,884 com a regra de cobertura ≥ 0,2), `ext_all_to_cnrpark` 0,813 — mais PKLot não ajudou; a câmera 1 falha pela regra de IoU (vagas anotadas menores que o carro), não pelo detector. Os checkpoints recomendados agora são `yolo_lite_v2_ext_by_lot_best.pt` e `yolo_lite_v2_ext_pucpr_to_ufpr_best.pt`; `live_demo.py` já usa o `ext_by_lot` por padrão; a rede da página ainda usa o `by_lot_aug2`.
 - Avalie sempre o `*_best.pt` (escolhido pela loss de validação em dias separados das câmeras de treino). Limiares oficiais fixados a priori: confiança 0,3, NMS 0,45, IoU espacial 0,3 — o `--sweep` é só análise de sensibilidade; não escolha limiar olhando o teste.
 - Resultados consolidados em `tcc_yolo/outputs/resultados_v2.md`; logs completos em `tcc_yolo/logs/`; testes de memorização em `tcc_yolo/diagnostico/resultados/`. O código da versão 1 está em `tcc_yolo/_versao_original/`.
 
@@ -77,5 +87,5 @@ O fluxo atravessa vários arquivos e depende de convenções compartilhadas:
 - Regra de ocupação no texto: IoU e razão de cobertura aparecem como teoria; nos Resultados, a avaliação oficial é IoU ≥ 0,3 (`eval.py`) e a cobertura ≥ 0,2 é a do `live_demo.py`.
 - Citações no padrão dos TCCs nota 10: "(Autor; Autor, ano)", "(Autor et al., ano)", "Autor e Autor (ano)"; **todo parágrafo da Fundamentação precisa de citação**, e toda citação precisa de referência (e vice-versa).
 - Referências NBR 6023: título da fonte em negrito, com DOI/"Disponível em"/"Acesso em", alinhadas à esquerda e separadas por uma linha. Nunca invente referência — confira na Crossref/arXiv e marque com [VERIFICAR] o que não der para confirmar.
-- CARPK, PUCPR+ e CNRPark-EXT já estão em `tcc_yolo/datasets/`, mas ainda não foram usados em treino nem avaliação: não os descreva no texto como usados no trabalho até haver resultados.
+- CARPK, PUCPR+ (treino e teste) e CNRPark-EXT (só teste) já têm resultados (itens 7 e 8 de `outputs/resultados_v2.md`) e podem aparecer nos Resultados; na Fundamentação, só como teoria.
 - O `.docx` da Fundamentação foi gerado por scripts que não estão nesta pasta; para mudanças, edite o próprio `.docx` (confira se não há `~$…` aberto no Word e se o arquivo não mudou desde a última leitura). Não há mais marcadores `[FIGURA …]` nem `[VERIFICAR …]` no texto.

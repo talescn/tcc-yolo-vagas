@@ -6,7 +6,8 @@ Loop de treino do YoloLite do zero (sem pesos pré-treinados).
 Uso:
     python train.py --split by_lot --epochs 60
     python train.py --split pucpr_to_ufpr --epochs 60      # treina só no PUCPR
-    python train.py --split ext_holdout_ufpr --epochs 60   # CARPK + PUCPR+ (ver external_data.py)
+    python train.py --split ext_pucpr_to_ufpr --epochs 60 --max-zoom 2.5 --rot90 --balance sqrt
+                                                           # + CARPK e PUCPR+ (ver external_data.py)
 
 Mudanças da versão 2 (ver diagnostico/ para a motivação):
   - data augmentation forte (dataset.py, augment=True)
@@ -28,10 +29,11 @@ import math
 import random
 import re
 import time
+from collections import Counter
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader, RandomSampler
+from torch.utils.data import DataLoader, RandomSampler, WeightedRandomSampler
 
 from model import YoloLite
 from losses import YoloLoss
@@ -45,17 +47,49 @@ DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
 
 def split_train_val(filepaths, index_by_path, every=10, seed=0):
     """Separa dias inteiros (por estacionamento) para validação, para que a
-    validação não tenha frames quase idênticos aos de treino."""
-    def group(fp):
-        m = DATE_RE.search(Path(fp).name)
-        return (index_by_path[fp].get("lot", ""), m.group(1) if m else Path(fp).stem[:4])
+    validação não tenha frames quase idênticos aos de treino.
 
-    groups = sorted({group(fp) for fp in filepaths})
-    random.Random(seed).shuffle(groups)
-    val_groups = set(groups[::every])
+    Imagens externas trazem o grupo no índice (external_data.py): o PUCPR+
+    herda o dia da imagem gêmea do PKLot e o CARPK usa o voo. Os grupos do
+    PKLot são sorteados como antes (mesma validação dos splits antigos); cada
+    fonte externa com ao menos 3 grupos cede 1 a cada `every` para a validação."""
+    def group(fp):
+        s = index_by_path[fp]
+        if "group" in s:
+            return tuple(s["group"])
+        m = DATE_RE.search(Path(fp).name)
+        return (s.get("lot", ""), m.group(1) if m else Path(fp).stem[:4])
+
+    groups = {group(fp) for fp in filepaths}
+    pklot_lots = {index_by_path[fp].get("lot", "") for fp in filepaths
+                  if index_by_path[fp].get("label_mode", "proxy") == "proxy"}
+    base = sorted(g for g in groups if g[0] in pklot_lots)
+    random.Random(seed).shuffle(base)
+    val_groups = set(base[::every])
+    for src in sorted({g[0] for g in groups} - pklot_lots):
+        gs = sorted(g for g in groups if g[0] == src)
+        if len(gs) >= 3:
+            random.Random(seed).shuffle(gs)
+            val_groups |= set(gs[::every])
     train = [fp for fp in filepaths if group(fp) not in val_groups]
     val = [fp for fp in filepaths if group(fp) in val_groups]
     return train, val
+
+
+def make_sampler(files, index_by_path, epoch_size, balance="none"):
+    """balance="none": sorteio uniforme por imagem (como nos splits só com PKLot).
+    balance="sqrt": cada fonte (estacionamento/dataset) recebe uma fatia da época
+    proporcional à raiz do seu número de imagens — fontes pequenas (PUCPR+, 100
+    imagens) aparecem mais sem dominar o treino."""
+    if balance == "none":
+        return RandomSampler(files, replacement=False, num_samples=min(epoch_size, len(files)))
+    lots = [index_by_path[fp].get("lot", "") for fp in files]
+    count = Counter(lots)
+    total = sum(math.sqrt(n) for n in count.values())
+    print("Fatia de cada fonte por época:",
+          ", ".join(f"{k} {math.sqrt(n) / total:.0%} ({n} imagens)" for k, n in sorted(count.items())))
+    weights = [1 / math.sqrt(count[lot]) for lot in lots]
+    return WeightedRandomSampler(weights, num_samples=epoch_size, replacement=True)
 
 
 def anchors_from_data(ds, k=3, max_boxes=50000):
@@ -93,7 +127,8 @@ def validate(model, loss_fn, val_dl, device):
 
 
 def train(split="by_lot", epochs=60, batch_size=16, lr=1e-3, epoch_size=4000,
-          workers=6, val_images=600, max_zoom=1.6, rot90=False, tag=None, device=None):
+          workers=6, val_images=600, max_zoom=1.6, rot90=False, balance="none", tag=None, device=None,
+          val_workers=None):
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Usando device: {device}")
     name = f"yolo_lite_v2_{tag or split}"
@@ -112,12 +147,14 @@ def train(split="by_lot", epochs=60, batch_size=16, lr=1e-3, epoch_size=4000,
     train_ds.anchors_grid = anchors_grid
     val_ds = PKLotYoloDataset(val_files, index_by_path, augment=False, anchors_grid=anchors_grid)
 
-    sampler = RandomSampler(train_ds, replacement=False, num_samples=min(epoch_size, len(train_ds)))
+    sampler = make_sampler(train_files, index_by_path, epoch_size, balance)
     train_dl = DataLoader(train_ds, batch_size=batch_size, sampler=sampler, collate_fn=collate_fn,
                           num_workers=workers, persistent_workers=workers > 0,
                           pin_memory=device == "cuda", drop_last=True)
+    if val_workers is None:
+        val_workers = min(workers, 2)
     val_dl = DataLoader(val_ds, batch_size=batch_size, shuffle=False, collate_fn=collate_fn,
-                        num_workers=min(workers, 2), persistent_workers=workers > 0)
+                        num_workers=val_workers, persistent_workers=val_workers > 0)
 
     model = YoloLite(num_anchors=len(anchors_px), stride=STRIDE).to(device)
     loss_fn = YoloLoss(anchors_grid=anchors_grid.to(device), stride=STRIDE)
@@ -135,7 +172,7 @@ def train(split="by_lot", epochs=60, batch_size=16, lr=1e-3, epoch_size=4000,
     def save(path, epoch, val_loss):
         torch.save({"model_state": model.state_dict(), "epoch": epoch, "split": split,
                     "val_loss": val_loss, "anchors_px": anchors_px.tolist(), "stride": STRIDE,
-                    "max_zoom": max_zoom, "rot90": rot90, "version": 2}, path)
+                    "max_zoom": max_zoom, "rot90": rot90, "balance": balance, "version": 2}, path)
 
     history, best = [], float("inf")
     for epoch in range(1, epochs + 1):
@@ -178,19 +215,24 @@ def train(split="by_lot", epochs=60, batch_size=16, lr=1e-3, epoch_size=4000,
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", default="by_lot",
-                        help="by_lot | by_weather | pucpr_to_ufpr | ext_holdout_ufpr | ext_plus_ufpr04")
+                        help="by_lot | by_weather | pucpr_to_ufpr | ext_pucpr_to_ufpr | ext_by_lot")
     parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--epoch-size", type=int, default=4000)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--val-workers", type=int,
+                        help="workers da validação (padrão: min(workers, 2)); cada um reserva ~1,3 GB no Windows")
     parser.add_argument("--val-images", type=int, default=600)
     parser.add_argument("--max-zoom", type=float, default=1.6,
                         help="zoom máximo da augmentation (2.5 cobre câmeras mais baixas)")
     parser.add_argument("--rot90", action="store_true", help="rotações aleatórias de 90°")
+    parser.add_argument("--balance", choices=["none", "sqrt"], default="none",
+                        help="sorteio por fonte: none = uniforme por imagem; sqrt = fatia ∝ raiz do tamanho")
     parser.add_argument("--tag", help="sufixo do nome do checkpoint (padrão: nome do split)")
     args = parser.parse_args()
 
     train(split=args.split, epochs=args.epochs, batch_size=args.batch_size, lr=args.lr,
-          epoch_size=args.epoch_size, workers=args.workers, val_images=args.val_images,
-          max_zoom=args.max_zoom, rot90=args.rot90, tag=args.tag)
+          epoch_size=args.epoch_size, workers=args.workers, val_workers=args.val_workers,
+          val_images=args.val_images,
+          max_zoom=args.max_zoom, rot90=args.rot90, balance=args.balance, tag=args.tag)

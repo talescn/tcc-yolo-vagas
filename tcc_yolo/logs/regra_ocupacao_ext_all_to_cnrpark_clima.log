@@ -1,0 +1,8 @@
+Checkpoint: yolo_lite_v2_ext_all_to_cnrpark_best.pt | split: cnrpark_test | confiança 0.3
+| weather | F1 IoU>=0.3 | recall IoU | F1 cobertura>=0.2 | recall cobertura | precisão cobertura | FN (IoU): sem detecção / regra rejeitou |
+|---|---|---|---|---|---|---|
+| Cloudy | 0.8689 | 0.7703 | 0.9177 | 0.8779 | 0.9612 | 2177 / 3144 |
+| Rainy | 0.8542 | 0.7473 | 0.9087 | 0.8641 | 0.9580 | 1914 / 2788 |
+| Sunny | 0.7535 | 0.6064 | 0.8225 | 0.7214 | 0.9567 | 8131 / 6629 |
+| TOTAL | 0.8133 | 0.6874 | 0.8725 | 0.8006 | 0.9585 | 12222 / 12561 |
+Salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\diagnostico\resultados\regra_ocupacao_yolo_lite_v2_ext_all_to_cnrpark_best_cnrpark_test.json

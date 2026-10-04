@@ -105,7 +105,7 @@ def main(checkpoint=None, source=None, spots_path=None):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Iniciando visualizador em tempo real (Dispositivo: {device})...")
 
-    ckpt_path = Path(checkpoint) if checkpoint else Path(__file__).parent / "checkpoints" / "yolo_lite_v2_by_lot_aug2_best.pt"
+    ckpt_path = Path(checkpoint) if checkpoint else Path(__file__).parent / "checkpoints" / "yolo_lite_v2_ext_by_lot_best.pt"
     if not ckpt_path.exists():
         print(f"Erro: Checkpoint {ckpt_path} nao encontrado!")
         return

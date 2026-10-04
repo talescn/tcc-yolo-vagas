@@ -20,7 +20,7 @@ teste); o número honesto de generalização era o `by_lot` (0,29%).
 |---|---|
 | Carros fora das vagas anotadas eram ensinados como "não é carro" | loss de no-object só dentro das vagas nos rótulos-proxy (`losses.py`, `dataset.py`) |
 | Câmeras fixas + nenhuma augmentation → posição vira atalho | zoom/recorte/translação, flips, cor, blur (`dataset.py`) |
-| Rótulo = vaga ocupada, não carro | suporte a CARPK / PUCPR+ com caixas de carros reais (`external_data.py`) |
+| Rótulo = vaga ocupada, não carro | treino com CARPK / PUCPR+, que têm a caixa de todos os carros (`external_data.py`) |
 | Grade 13×13: 44% dos carros do PUCPR descartados por colisão | grade 26×26 + próxima âncora livre (`anchors.py`, `model.py`) |
 | Âncoras chutadas (IoU médio 0,33 com os carros) | k-means (IoU) sobre as caixas de treino, salvo no checkpoint (`train.py`) |
 | `ignore_iou_thresh` definido e nunca usado | ignore por IoU no no-object (`losses.py`) |
@@ -38,8 +38,11 @@ escolhido sem olhar o conjunto de teste. Resultados em `outputs/resultados_v2.md
 | Experimento (teste nunca visto) | F1 das vagas | Acurácia |
 |---|---|---|
 | v1 `by_lot` (PUCPR + UFPR04 → UFPR05) | 0,0075 | 41,6% |
-| **v2 `by_lot`** (augmentation ampliada) | **0,977** | **97,3%** |
-| **v2 `pucpr_to_ufpr`** (estacionamento novo) | **0,655** | **70,7%** |
+| v2 `by_lot` (augmentation ampliada) | 0,977 | 97,3% |
+| v2 `pucpr_to_ufpr` (estacionamento novo) | 0,655 | 70,7% |
+| **v2 `ext_by_lot`** (+ CARPK + PUCPR+) | **0,984** | **98,1%** |
+| **v2 `ext_pucpr_to_ufpr`** (estacionamento novo, + CARPK + PUCPR+) | **0,927** | **92,6%** |
+| v2 `ext_by_lot` no CNRPark-EXT (Itália, 9 câmeras, nunca visto) | 0,832 | 84,3% |
 
 ```bash
 # Configuração recomendada: augmentation ampliada (zoom até 2.5x + rotação 90°)
@@ -53,11 +56,27 @@ python data_prep.py --add-splits      # cria o split pucpr_to_ufpr no splits.jso
 python train.py --split pucpr_to_ufpr --epochs 60 --max-zoom 2.5 --rot90
 python eval.py --checkpoint checkpoints/yolo_lite_v2_pucpr_to_ufpr_best.pt --split pucpr_to_ufpr
 
-# Com carros reais (CARPK + PUCPR+, download em https://lafi.github.io/LPN/)
-python external_data.py --carpk C:/dados/CARPK_devkit --pucpr-plus C:/dados/PUCPR+_devkit
-python train.py --split ext_holdout_ufpr --epochs 60 --max-zoom 2.5 --rot90      # testa em UFPR04+UFPR05, nunca vistos
-python train.py --split ext_plus_ufpr04 --epochs 60 --max-zoom 2.5 --rot90       # comparável ao by_lot
+# Com carros reais (CARPK + PUCPR+, download em https://lafi.github.io/LPN/, em datasets/)
+python external_data.py --carpk datasets/CARPK_devkit --pucpr-plus datasets/PUCPR+_devkit
+python train.py --split ext_pucpr_to_ufpr --epochs 60 --max-zoom 2.5 --rot90 --balance sqrt --workers 3
+python eval.py --checkpoint checkpoints/yolo_lite_v2_ext_pucpr_to_ufpr_best.pt --split pucpr_to_ufpr
+python train.py --split ext_by_lot --epochs 60 --max-zoom 2.5 --rot90 --balance sqrt --workers 3
+python eval.py --checkpoint checkpoints/yolo_lite_v2_ext_by_lot_best.pt --split by_lot
+python eval.py --checkpoint checkpoints/yolo_lite_v2_ext_by_lot_best.pt --split carpk_test   # só detecção (drone)
+python eval.py --checkpoint checkpoints/yolo_lite_v2_ext_by_lot_best.pt --split cnrpark_test --by camera   # 3º estacionamento
+# ou tudo de uma vez (treinos, avaliações, diagnóstico, CARPK e figuras):
+bash logs/pipeline_ext.sh
+bash logs/pipeline_cnr.sh      # CNRPark-EXT (precisa do CNRPark+EXT.csv em datasets/)
 ```
+
+Os splits externos usam o **mesmo teste** dos splits só com PKLot (`ext_pucpr_to_ufpr`
+↔ `pucpr_to_ufpr`, `ext_by_lot` ↔ `by_lot`). O PUCPR+ são as mesmas imagens do
+PUCPR do PKLot com todos os carros anotados; o CARPK de teste nunca entra no treino.
+`--balance sqrt` dá a cada fonte uma fatia da época proporcional à raiz do seu tamanho.
+Com muitos programas abertos ou o disco C: cheio, 6 workers estouram a memória
+reservável do Windows (cada um reserva ~1,3–2 GB): use `--workers 3 --val-workers 0`.
+`diagnostico/analise_regra_ocupacao.py` compara a regra IoU ≥ 0,3 com a de
+cobertura ≥ 0,2 e separa os erros em "não detectou" e "a regra rejeitou".
 
 ## Por que YOLO (e não SSD) e por que do zero
 
@@ -81,7 +100,7 @@ python train.py --split ext_plus_ufpr04 --epochs 60 --max-zoom 2.5 --rot90      
 | `dataset.py` | Dataset/DataLoader PyTorch (resize 416×416, encode dos alvos) |
 | `train.py` | Loop de treino |
 | `eval.py` | mAP da detecção + matriz de confusão do mapeamento espacial |
-| `external_data.py` | Importa CARPK / PUCPR+ (carros reais) e cria os splits externos |
+| `external_data.py` | Importa CARPK / PUCPR+ (carros reais) e CNRPark-EXT (só teste) e cria os splits externos |
 | `diagnostico/diagnostico_memorizacao.py` | Testes de intervenção: o modelo reconhece carro ou decorou a vaga? |
 
 ## O que eu (Claude) já testei de verdade

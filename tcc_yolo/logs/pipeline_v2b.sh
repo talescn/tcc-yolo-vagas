@@ -1,7 +1,7 @@
 #!/bin/bash
 # Experimentos com augmentation geométrica ampliada (zoom até 2.5x + rotação 90°).
 set -o pipefail
-cd /c/Users/Tales/Downloads/tcc_yolo/tcc_yolo
+cd "$(dirname "$0")/.."   # pasta tcc_yolo/, onde quer que o projeto esteja
 export PYTHONIOENCODING=utf-8
 step() { echo "== $1 ($(date +%H:%M))"; }
 fail() { echo "FALHA: $1"; exit 1; }

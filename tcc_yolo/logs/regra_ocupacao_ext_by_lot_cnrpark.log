@@ -1,0 +1,14 @@
+Checkpoint: yolo_lite_v2_ext_by_lot_best.pt | split: cnrpark_test | confiança 0.3
+| camera | F1 IoU>=0.3 | recall IoU | F1 cobertura>=0.2 | recall cobertura | precisão cobertura | FN (IoU): sem detecção / regra rejeitou |
+|---|---|---|---|---|---|---|
+| camera1 | 0.2289 | 0.1293 | 0.8390 | 0.8028 | 0.8786 | 1449 / 6654 |
+| camera2 | 0.7648 | 0.6195 | 0.7758 | 0.6426 | 0.9787 | 822 / 183 |
+| camera3 | 0.8523 | 0.7429 | 0.8579 | 0.7615 | 0.9822 | 1095 / 285 |
+| camera4 | 0.9220 | 0.8557 | 0.9265 | 0.8767 | 0.9822 | 969 / 381 |
+| camera5 | 0.8691 | 0.7692 | 0.8775 | 0.7924 | 0.9832 | 1574 / 1023 |
+| camera6 | 0.9017 | 0.8218 | 0.9065 | 0.8395 | 0.9851 | 1008 / 889 |
+| camera7 | 0.8557 | 0.7486 | 0.8714 | 0.7821 | 0.9838 | 1828 / 815 |
+| camera8 | 0.9058 | 0.8294 | 0.9109 | 0.8496 | 0.9816 | 1132 / 1059 |
+| camera9 | 0.8825 | 0.7961 | 0.8851 | 0.8175 | 0.9649 | 908 / 593 |
+| TOTAL | 0.8324 | 0.7141 | 0.8837 | 0.8130 | 0.9679 | 10785 / 11882 |
+Salvo em C:\Users\Tales\Downloads\tcc_yolo\tcc_yolo\diagnostico\resultados\regra_ocupacao_yolo_lite_v2_ext_by_lot_best_cnrpark_test.json
