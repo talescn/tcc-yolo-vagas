@@ -1,0 +1,51 @@
+  50/300 imagens
+  100/300 imagens
+  150/300 imagens
+  200/300 imagens
+  250/300 imagens
+  300/300 imagens
+{
+  "checkpoint": "yolo_lite_v2_ext_pucpr_plus_to_ufpr_best.pt",
+  "split": "pucpr_to_ufpr",
+  "imagens": 300,
+  "0_baseline_cego_sem_olhar_imagem": {
+    "acuracia": 0.45750994118447513,
+    "vagas_avaliadas": 264556,
+    "vagas_nunca_vistas_no_treino": 264556
+  },
+  "1_recall_original_%": 93.03821415058646,
+  "2_carro_colado_FORA_de_vaga_detectado_%": 94.20289855072464,
+  "3_carro_colado_em_VAGA_LIVRE_detectado_%": 93.95973154362416,
+  "4_recall_imagem_deslocada_40px_%": 92.43208279430789,
+  "5_recall_imagem_borrada_%": 0.340522133938706,
+  "5_deteccoes_por_imagem_borrada": 0.14666666666666667,
+  "6_deteccoes_em_imagem_cinza": 0,
+  "por_estacionamento": {
+    "UFPR04": {
+      "recall_original_%": 89.59842001316656,
+      "fora_de_vaga_%": 88.60759493670886,
+      "vaga_livre_%": 95.0
+    },
+    "UFPR05": {
+      "recall_original_%": 94.42527209981418,
+      "fora_de_vaga_%": 97.65625,
+      "vaga_livre_%": 93.25842696629213
+    }
+  },
+  "contagens": {
+    "orig_hit": 4918,
+    "orig_tot": 5286,
+    "fora_hit": 195,
+    "fora_tot": 207,
+    "vaga_hit": 140,
+    "vaga_tot": 149,
+    "shift_hit": 4287,
+    "shift_tot": 4638,
+    "blur_hit": 18,
+    "blur_tot": 5286,
+    "blur_dets": 44,
+    "cinza_dets": 0
+  }
+}
+
+Salvo em T:\claude\tcc_yolo\tcc_yolo\diagnostico\resultados\resultado_yolo_lite_v2_ext_pucpr_plus_to_ufpr_best_pucpr_to_ufpr.json (exemplos em T:\claude\tcc_yolo\tcc_yolo\diagnostico\resultados\exemplos_yolo_lite_v2_ext_pucpr_plus_to_ufpr_best_pucpr_to_ufpr)

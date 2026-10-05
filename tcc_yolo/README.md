@@ -43,6 +43,7 @@ escolhido sem olhar o conjunto de teste. Resultados em `outputs/resultados_v2.md
 | **v2 `ext_by_lot`** (+ CARPK + PUCPR+) | **0,984** | **98,1%** |
 | **v2 `ext_pucpr_to_ufpr`** (estacionamento novo, + CARPK + PUCPR+) | **0,927** | **92,6%** |
 | v2 `ext_by_lot` no CNRPark-EXT (Itália, 9 câmeras, nunca visto) | 0,832 | 84,3% |
+| **v2 `ext_pucpr_plus_to_ufpr`** (ablação: só PUCPR+, estacionamento novo) | **0,941** | **93,7%** |
 
 ```bash
 # Configuração recomendada: augmentation ampliada (zoom até 2.5x + rotação 90°)
@@ -77,6 +78,9 @@ Com muitos programas abertos ou o disco C: cheio, 6 workers estouram a memória
 reservável do Windows (cada um reserva ~1,3–2 GB): use `--workers 3 --val-workers 0`.
 `diagnostico/analise_regra_ocupacao.py` compara a regra IoU ≥ 0,3 com a de
 cobertura ≥ 0,2 e separa os erros em "não detectou" e "a regra rejeitou".
+`diagnostico/tempo_inferencia.py` mede o tempo de cada etapa (leitura, redução,
+rede, NMS, decisão das vagas) na GPU e na CPU: 29,6 quadros/s na GTX 1050 Ti e
+17,9 só na CPU.
 
 ## Por que YOLO (e não SSD) e por que do zero
 
