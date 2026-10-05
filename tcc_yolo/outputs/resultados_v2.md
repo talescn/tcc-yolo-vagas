@@ -18,11 +18,13 @@ validação (dias separados das câmeras de treino — nunca imagens de teste).
 | **v2 `ext_pucpr_to_ufpr`** (+ CARPK + PUCPR+) | PUCPR (+ ext.) → UFPR04 + UFPR05 | **0,927** | **92,6%** | **45,9%** |
 | v2 `ext_by_lot` no CNRPark-EXT | PUCPR + UFPR04 (+ ext.) → CNRPark-EXT (Itália) | 0,832 | 84,3% | —¹ |
 | v2 `ext_all_to_cnrpark` | PKLot inteiro (+ ext.) → CNRPark-EXT (Itália) | 0,813 | 82,8% | —¹ |
-| **v2 `ext_pucpr_plus_to_ufpr`** (só + PUCPR+) | PUCPR + PUCPR+ → UFPR04 + UFPR05 | **0,941** | **93,7%** | 34,9% |
-| v2 `ext_pucpr_plus_to_ufpr` no CNRPark-EXT | PUCPR + PUCPR+ → CNRPark-EXT (Itália) | **0,883** | 88,5% | —¹ |
+| **v2 `ext_pucpr_plus_to_ufpr`** (só + PUCPR+; 3 execuções) | PUCPR + PUCPR+ → UFPR04 + UFPR05 | **0,944 ± 0,005** | **93,7%**² | 34,9%² |
+| v2 `ext_pucpr_plus_to_ufpr` no CNRPark-EXT (3 execuções) | PUCPR + PUCPR+ → CNRPark-EXT (Itália) | **0,883 ± 0,004** | 88,5%² | —¹ |
 
 ¹ No CNRPark-EXT as vagas são quadrados menores que o carro, então o mAP contra
 elas não é informativo (item 8).
+² Primeira execução. Com 3 execuções, só PKLot dá F1 0,694 ± 0,066 no mesmo
+teste e PKLot + CARPK + PUCPR+ dá 0,928 ± 0,004 (item 10.4).
 
 Configuração recomendada: **v2 com augmentation ampliada** (`--max-zoom 2.5
 --rot90`) **e caixas de carros reais** (CARPK + PUCPR+, `--balance sqrt`,
@@ -47,11 +49,13 @@ continuam como comparação).
   modelo chega a F1 0,832 com a regra oficial (IoU ≥ 0,30) e 0,884 com a regra
   de cobertura do `live_demo.py`: boa parte do erro vem da regra de decisão,
   porque as vagas desse dataset são anotadas menores que o carro.
-- Ablação (item 10): o ganho vem principalmente das 125 imagens do PUCPR+
-  (mesma câmera, todos os carros anotados): sozinhas levam o teste rigoroso a
-  F1 0,941 e o CNRPark-EXT a 0,883. O CARPK sozinho corta os falsos positivos,
-  mas deixa o recall em 72%. Repetir um treino com outra semente muda o F1 em
-  0,005 no UFPR e 0,036 no CNRPark-EXT.
+- Ablação com 3 execuções por configuração (item 10): o ganho vem
+  principalmente das 125 imagens do PUCPR+ (mesma câmera, todos os carros
+  anotados), que levam o teste rigoroso a F1 0,944 ± 0,005 e o CNRPark-EXT a
+  0,883 ± 0,004 — acima da combinação com o CARPK (0,928 ± 0,004 e
+  0,848 ± 0,018) em todas as execuções. O CARPK sozinho corta os falsos
+  positivos, mas piora o CNRPark-EXT. Caixas reais também estabilizam o treino
+  (desvio 0,066 só com PKLot contra 0,005 com o PUCPR+).
 - Tempo de inferência (item 9): o sistema completo processa 29,6 quadros/s na
   GTX 1050 Ti e 17,9 só na CPU (1,42 M parâmetros, 3,88 GFLOPs por passada).
 
@@ -540,6 +544,10 @@ item 7 (60 épocas, zoom até 2,5×, rotações de 90°, `--balance sqrt`, limia
   (`--seed 1`; melhor época 53), para medir quanto o resultado varia de um
   treino para outro com a mesma configuração.
 
+Depois, cada uma das quatro configurações (só PKLot, + CARPK, + PUCPR+, ambos)
+foi repetida até somar **3 execuções**; a tabela de média ± desvio está em 10.4.
+As tabelas 10.1–10.3 detalham a primeira execução de cada uma.
+
 ### 10.1 Estacionamento novo (UFPR04 + UFPR05, 264.556 vagas)
 
 | Modelo | Caixas reais | Precisão | Recall | **F1** | Acurácia | FP | FN | F1 UFPR04 / UFPR05 | mAP@0.5 |
@@ -570,41 +578,76 @@ item 7 (60 épocas, zoom até 2,5×, rotações de 90°, `--balance sqrt`, limia
 | Recall com a imagem deslocada 40 px | 50,5% | 69,0% | **92,4%** | 87,4% | 87,9% |
 | Detecções por imagem borrada (o certo é 0) | 2,61 | 0,02 | 0,15 | 0,02 | 0,00 |
 
-### 10.4 Leitura
+### 10.4 Três execuções por configuração (média ± desvio-padrão)
 
-- **Variação entre execuções.** A mesma configuração, com duas sementes, deu
-  F1 0,927 e 0,932 no UFPR (diferença de 0,005), mas 0,828 e 0,864 no
-  CNRPark-EXT (0,036) e AP 70,4% e 69,9% no CARPK. Diferenças menores que essas
-  entre modelos treinados uma vez só não devem ser tratadas como reais — em
-  particular, a diferença entre `ext_by_lot` (0,832) e `ext_all_to_cnrpark`
-  (0,813) no CNRPark-EXT (item 8) está dentro dessa variação.
-- **O PUCPR+ explica a maior parte do ganho.** São só 125 imagens (2,7% do
-  treino), mas da mesma câmera oblíqua e com **todos** os carros anotados,
-  inclusive fora das vagas. A rede aprende o carro inteiro visto de lado: o
-  recall no estacionamento novo vai a 92%, o carro colado fora da vaga é
-  achado em 94% das vezes (contra 70–80% nos outros) e o CNRPark-EXT chega a
-  F1 0,883 (0,920 com a regra de cobertura). Contra os dois modelos
-  combinados, a vantagem é de ~0,01 no UFPR (o dobro da variação medida) e de
-  0,02–0,05 no CNRPark-EXT (próxima da variação): indício forte no UFPR,
-  moderado no CNRPark-EXT.
-- **O CARPK sozinho corta falsos positivos, mas não basta.** Com ele, os falsos
-  positivos caem de 7.433 para 372 (precisão 99,6%), mas o recall fica em
-  71,7% e o CNRPark-EXT piora (0,724, abaixo até do modelo só com PKLot). As
-  imagens de drone mostram o carro de cima, um ponto de vista diferente das
-  câmeras oblíquas; a rede pequena (1,4 M parâmetros) fica menos confiante nos
-  carros vistos de lado — com confiança 0,10 o F1 no UFPR sobe para 0,934. O
-  ganho do CARPK aparece no próprio CARPK (AP 37% → 70%).
-- **Combinados**, os dois dão a maior precisão (99,1–99,7%) e o melhor AP no
-  CARPK, mas recall menor que só com o PUCPR+.
+Cada configuração foi treinada mais duas vezes, com `--seed 1` e `--seed 2`
+(`logs/pipeline_sementes.sh`, ~9,5 h na noite de 04 para 05/10/2026; a primeira
+execução de cada uma não tinha semente fixa). Mesmo protocolo, mesmos testes,
+limiares fixados a priori. Desvio-padrão amostral (n − 1), n = 3.
+
+| Treino | F1 UFPR04 + UFPR05 | Precisão UFPR | Recall UFPR | F1 CNRPark-EXT | AP CARPK |
+|---|---|---|---|---|---|
+| Só PKLot | 0,694 ± 0,066 | 94,1 ± 3,4% | 55,3 ± 8,6% | 0,785 ± 0,022 | 40,5 ± 4,2% |
+| PKLot + CARPK | 0,826 ± 0,022 | **99,7 ± 0,0%** | 70,5 ± 3,2% | 0,717 ± 0,020 | 70,1 ± 0,4% |
+| **PKLot + PUCPR+** | **0,944 ± 0,005** | 97,4 ± 1,3% | **91,7 ± 0,5%** | **0,883 ± 0,004** | 54,9 ± 1,1% |
+| PKLot + CARPK + PUCPR+ | 0,928 ± 0,004 | 99,5 ± 0,3% | 87,0 ± 0,9% | 0,848 ± 0,018 | **70,3 ± 0,3%** |
+
+Cada execução (F1 UFPR / F1 CNRPark-EXT / AP CARPK):
+
+| Treino | Sem semente fixa | `--seed 1` | `--seed 2` |
+|---|---|---|---|
+| Só PKLot | 0,655 / 0,775 / 37,4% | 0,658 / 0,770 / 38,7% | 0,770 / 0,810 / 45,3% |
+| PKLot + CARPK | 0,834 / 0,724 / 69,6% | 0,801 / 0,732 / 70,5% | 0,843 / 0,694 / 70,3% |
+| PKLot + PUCPR+ | 0,941 / 0,883 / 55,8% | 0,943 / 0,880 / 53,7% | 0,950 / 0,887 / 55,4% |
+| PKLot + CARPK + PUCPR+ | 0,927 / 0,828 / 70,3% | 0,932 / 0,864 / 69,9% | 0,925 / 0,850 / 70,6% |
+
+Comparações (teste t de Welch, n = 3 por grupo; com tão poucas execuções o
+p-valor é só indicativo — o dado mais forte é que, em todas elas, **nenhuma
+execução de um grupo se sobrepõe às do outro**):
+
+| Comparação | Diferença no F1 UFPR | Diferença no F1 CNRPark-EXT |
+|---|---|---|
+| + PUCPR+ × + CARPK + PUCPR+ | +0,016 (p = 0,010) | +0,036 (p = 0,071) |
+| + PUCPR+ × só PKLot | +0,250 (p = 0,022) | +0,098 (p = 0,014) |
+| + CARPK + PUCPR+ × só PKLot | +0,234 (p = 0,025) | +0,063 (p = 0,019) |
+| + CARPK × só PKLot | +0,132 (p = 0,062) | **−0,068** (p = 0,016) |
+
+### 10.5 Leitura
+
+- **O PUCPR+ explica a maior parte do ganho — agora com 3 execuções.** São só
+  125 imagens (2,7% do treino), mas da mesma câmera oblíqua e com **todos** os
+  carros anotados, inclusive fora das vagas. A rede aprende o carro inteiro
+  visto de lado: F1 0,944 ± 0,005 no estacionamento novo e 0,883 ± 0,004 no
+  CNRPark-EXT, os melhores resultados do trabalho nos dois testes; o carro
+  colado fora da vaga é achado em 94% das vezes (contra 70–80% nos outros).
+  As três execuções com PUCPR+ ficaram acima das três combinadas nos dois testes.
+- **Caixas reais também estabilizam o treino.** Só com o rótulo-proxy, o F1
+  no UFPR variou de 0,655 a 0,770 entre execuções (desvio 0,066); com o PUCPR+,
+  de 0,941 a 0,950 (desvio 0,005). Sem exemplos de "não é carro" fora das
+  vagas, cada treino chega a uma calibração diferente; com eles, o resultado
+  quase não depende da semente.
+- **O CARPK sozinho corta falsos positivos, mas piora o CNRPark-EXT.** A
+  precisão vai a 99,7% em todas as execuções, mas o recall fica em ~70% e o F1
+  no CNRPark-EXT cai para 0,717 ± 0,020 — abaixo do modelo só com PKLot nas
+  três execuções. As imagens de drone mostram o carro de cima, um ponto de
+  vista diferente das câmeras oblíquas, e a rede pequena (1,4 M parâmetros)
+  fica menos confiante nos carros vistos de lado. O ganho do CARPK aparece no
+  próprio CARPK (AP 40% → 70%).
+- **Combinados**, os dois dão a maior precisão e o melhor AP no CARPK, mas
+  recall menor e F1 menor que só com o PUCPR+ nos dois estacionamentos.
+- **Diferenças de um treino só** precisam ser lidas com esse desvio em mente:
+  a diferença entre `ext_by_lot` (0,832) e `ext_all_to_cnrpark` (0,813) no
+  CNRPark-EXT (item 8) é menor que a variação de 0,018 da configuração combinada.
 - **Conclusão prática:** para câmeras oblíquas fixas, o dado que mais rende é
   um punhado de imagens **do mesmo tipo de vista** com todos os carros
   anotados — mais que milhares de imagens de outro ponto de vista. Isso
   sustenta a recomendação de anotar ~100 imagens completas de uma câmera nova.
-- Como só há duas sementes da configuração combinada (e uma das demais), os
-  números servem para comparar ordens de grandeza; para afirmar diferenças de
-  ~0,01, seriam necessárias mais repetições de cada configuração.
+  Os detalhes por execução (FP, FN, memorização, regra de cobertura) das
+  tabelas 10.1–10.3 são da primeira execução de cada configuração.
 
 ```bash
-bash logs/pipeline_ablacao.sh   # 3 treinos + avaliações + diagnóstico (~4,5 h)
+bash logs/pipeline_ablacao.sh    # 3 treinos + avaliações + diagnóstico (~4,5 h)
+bash logs/pipeline_sementes.sh   # +2 sementes de cada configuração (~9,5 h; retoma de onde parou)
+python logs/resumo_sementes.py   # tabela de média ± desvio a partir dos logs
 python diagnostico/analise_regra_ocupacao.py --checkpoint checkpoints/yolo_lite_v2_ext_pucpr_plus_to_ufpr_best.pt --split cnrpark_test --by camera
 ```
