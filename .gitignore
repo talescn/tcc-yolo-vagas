@@ -26,3 +26,5 @@ desktop.ini
 tcc_yolo/datasets/
 # Checkpoints intermediários dos treinos com dados externos (só _best/_final sobem)
 tcc_yolo/checkpoints/yolo_lite_v2_ext_*_ep*.pt
+# Checkpoints intermediários das repetições com outras sementes (só _best/_final sobem)
+tcc_yolo/checkpoints/yolo_lite_v2_*_s[0-9]_ep*.pt

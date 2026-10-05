@@ -43,7 +43,7 @@ escolhido sem olhar o conjunto de teste. Resultados em `outputs/resultados_v2.md
 | **v2 `ext_by_lot`** (+ CARPK + PUCPR+) | **0,984** | **98,1%** |
 | **v2 `ext_pucpr_to_ufpr`** (estacionamento novo, + CARPK + PUCPR+) | **0,927** | **92,6%** |
 | v2 `ext_by_lot` no CNRPark-EXT (Itália, 9 câmeras, nunca visto) | 0,832 | 84,3% |
-| **v2 `ext_pucpr_plus_to_ufpr`** (ablação: só PUCPR+, estacionamento novo) | **0,941** | **93,7%** |
+| **v2 `ext_pucpr_plus_to_ufpr`** (ablação: só PUCPR+, estacionamento novo; 3 execuções) | **0,944 ± 0,005** | **93,7%** |
 
 ```bash
 # Configuração recomendada: augmentation ampliada (zoom até 2.5x + rotação 90°)
