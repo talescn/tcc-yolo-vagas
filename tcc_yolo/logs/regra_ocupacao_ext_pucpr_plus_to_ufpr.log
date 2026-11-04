@@ -1,0 +1,7 @@
+Checkpoint: yolo_lite_v2_ext_pucpr_plus_to_ufpr_best.pt | split: pucpr_to_ufpr | confiança 0.3
+| lot | F1 IoU>=0.3 | recall IoU | F1 cobertura>=0.2 | recall cobertura | precisão cobertura | FN (IoU): sem detecção / regra rejeitou |
+|---|---|---|---|---|---|---|
+| UFPR04 | 0.9377 | 0.9013 | 0.9192 | 0.9436 | 0.8960 | 617 / 3932 |
+| UFPR05 | 0.9422 | 0.9329 | 0.9151 | 0.9722 | 0.8644 | 433 / 6105 |
+| TOTAL | 0.9408 | 0.9227 | 0.9164 | 0.9630 | 0.8741 | 1050 / 10037 |
+Salvo em T:\claude\tcc_yolo\tcc_yolo\diagnostico\resultados\regra_ocupacao_yolo_lite_v2_ext_pucpr_plus_to_ufpr_best_pucpr_to_ufpr_lot.json
