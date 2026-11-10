@@ -1,15 +1,43 @@
 @import "tailwindcss";
 
-/* Tema único e deliberado: asfalto à noite. As fotos aéreas e as marcas da
-   rede (ciano), das vagas (amarelo de sinalização) e do resultado (vermelho e
-   verde, como no visualize.py) brilham sobre o escuro. */
+/* Pátio visto do alto: piso de asfalto, texto em branco de tinta de pista e
+   quatro cores com significado fixo, o mesmo das figuras do artigo e do
+   visualize.py: azul = carro detectado, amarelo = vaga demarcada,
+   vermelho = ocupada, verde = livre. Nenhuma delas entra como enfeite. */
+
+/* Modo palco: janela larga e deitada. A página vira uma sequência de telas do
+   tamanho da janela e tudo escala junto, como um slide. Fora dele (celular,
+   janela estreita), é uma página comum de rolagem. */
+@custom-variant palco (@media (min-width: 60rem) and (min-aspect-ratio: 5/4));
 
 @font-face {
-  font-family: "Overpass Variable";
+  font-family: "Big Shoulders Variable";
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url("../node_modules/@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2")
+  src: url("../node_modules/@fontsource-variable/big-shoulders/files/big-shoulders-latin-opsz-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Big Shoulders Stencil Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/big-shoulders-stencil/files/big-shoulders-stencil-latin-opsz-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2")
     format("woff2-variations");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
@@ -18,38 +46,39 @@
 
 :root {
   color-scheme: dark;
-  --radius: 0.75rem;
+  --radius: 0.375rem;
+  /* largura da fileira de vagas que serve de navegação */
+  --trilho: 4.75rem;
 
-  --asfalto: #13171a;
-  --asfalto-2: #181d21;
-  --superficie: #1e2429;
-  --superficie-2: #262d33;
-  --linha: #2e363d;
-  --linha-forte: #46505a;
-  --tinta: #f2f3f0;
-  --tinta-2: #a4acb3;
-  --tinta-3: #858e96;
-  --amarelo: #f7c21b;
-  --sobre-amarelo: #15191c;
+  --piso: #1a1b1b;
+  --piso-2: #222323;
+  --piso-3: #2d2e2e;
+  --linha: #3b3c3b;
+  --linha-forte: #5f605d;
+  --tinta: #f3f0e6;
+  --tinta-2: #c2bfb4;
+  --tinta-3: #96938a;
+  --amarelo: #ffc61a;
+  --sobre-amarelo: #1a1b1b;
 
-  /* dados: iguais em qualquer lugar da página */
+  /* dados: iguais em qualquer lugar da página e no desenho do canvas (teste/desenho.ts) */
   --ocupada: #ff4d3d;
   --livre: #2bd46a;
   --carro: #3ee6ff;
   --vaga: #ffc61a;
 
   /* tokens no formato do shadcn/ui */
-  --background: var(--asfalto);
+  --background: var(--piso);
   --foreground: var(--tinta);
-  --card: var(--superficie);
+  --card: var(--piso-2);
   --card-foreground: var(--tinta);
   --primary: var(--amarelo);
   --primary-foreground: var(--sobre-amarelo);
-  --secondary: var(--superficie-2);
+  --secondary: var(--piso-3);
   --secondary-foreground: var(--tinta);
-  --muted: var(--superficie-2);
+  --muted: var(--piso-3);
   --muted-foreground: var(--tinta-2);
-  --accent: var(--superficie-2);
+  --accent: var(--piso-3);
   --accent-foreground: var(--tinta);
   --border: var(--linha);
   --input: var(--linha-forte);
@@ -57,8 +86,10 @@
 }
 
 @theme inline {
-  --font-sans: "Overpass Variable", "Overpass", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Big Shoulders Variable", "Big Shoulders", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-estencil: "Big Shoulders Stencil Variable", "Big Shoulders Variable", "Arial Narrow", sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -76,30 +107,27 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-asfalto: var(--asfalto);
-  --color-asfalto-2: var(--asfalto-2);
-  --color-superficie: var(--superficie);
-  --color-superficie-2: var(--superficie-2);
+  --color-piso: var(--piso);
+  --color-piso-2: var(--piso-2);
+  --color-piso-3: var(--piso-3);
   --color-linha: var(--linha);
+  --color-linha-forte: var(--linha-forte);
   --color-tinta: var(--tinta);
   --color-tinta-2: var(--tinta-2);
   --color-tinta-3: var(--tinta-3);
   --color-amarelo: var(--amarelo);
+  --color-sobre-amarelo: var(--sobre-amarelo);
   --color-ocupada: var(--ocupada);
   --color-livre: var(--livre);
   --color-carro: var(--carro);
   --color-vaga: var(--vaga);
 
-  /* raio: controles 8px, blocos e fotos 12px */
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 4px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
 
   --animate-accordion-down: abrir-acordeao 0.26s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-accordion-up: fechar-acordeao 0.18s ease-out;
-  --animate-collapsible-down: abrir-painel 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-collapsible-up: fechar-painel 0.18s ease-out;
 }
 
 @keyframes abrir-acordeao {
@@ -110,14 +138,6 @@
   from { height: var(--radix-accordion-content-height); }
   to { height: 0; }
 }
-@keyframes abrir-painel {
-  from { height: 0; }
-  to { height: var(--radix-collapsible-content-height); }
-}
-@keyframes fechar-painel {
-  from { height: var(--radix-collapsible-content-height); }
-  to { height: 0; }
-}
 
 @layer base {
   * {
@@ -126,26 +146,29 @@
   html {
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
-    background: var(--asfalto);
+    background: var(--piso);
   }
-  @media (prefers-reduced-motion: no-preference) {
+  /* A tela de projeto tem 90 x 50,625 rem (1440 x 810 px com 16 px). No modo
+     palco, 1 rem acompanha a janela, e todas as medidas em rem escalam juntas. */
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
     html {
-      scroll-behavior: smooth;
+      font-size: clamp(11px, min(calc(100vw / 90), calc(100vh / 50.625)), 32px);
+      scroll-snap-type: y mandatory;
     }
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
     font-feature-settings: "kern";
+    font-optical-sizing: auto;
   }
-  /* textura de asfalto: grão fixo, atrás do conteúdo e sem capturar cliques */
+  /* no celular com entalhe, a faixa acima da barra de navegação fixa fica com a cor do piso */
   body::before {
     content: "";
     position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    opacity: 0.07;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 50;
+    background: var(--piso);
   }
   ::selection {
     background: var(--amarelo);
@@ -173,23 +196,159 @@
   figcaption {
     text-wrap: pretty;
   }
-  section[id] {
-    scroll-margin-top: 1rem;
-  }
-  @media (min-width: 64rem) {
-    html {
-      scroll-padding-top: 4.5rem;
-    }
-    section[id] {
-      scroll-margin-top: 0;
-    }
-  }
 }
 
 @layer components {
-  /* ---------- demonstração do topo ---------- */
+  /* ---------- telas ---------- */
+  .tela {
+    position: relative;
+    isolation: isolate;
+    padding: 3.5rem 1.25rem;
+    scroll-margin-top: 3.25rem;
+    border-top: 1px solid var(--linha);
+  }
+  .tela:first-of-type {
+    border-top: 0;
+  }
+  .tela-area {
+    width: 100%;
+  }
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .tela {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 3rem 4rem 2.75rem calc(var(--trilho) + 3.25rem);
+      scroll-margin-top: 0;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      border-top: 0;
+    }
+    .tela-area {
+      /* centra no eixo vertical quando a janela é mais alta que 16:9 e no
+         horizontal quando é mais larga */
+      max-width: 82rem;
+      margin: auto;
+    }
+    .tela[data-sangria="true"] {
+      padding: 0;
+    }
+  }
+
+  /* a virada da história: placa de advertência */
+  .tela[data-tom="advertencia"] {
+    background: var(--amarelo);
+    color: var(--sobre-amarelo);
+    border-top: 0;
+  }
+  .tela[data-tom="advertencia"] :focus-visible {
+    outline-color: var(--sobre-amarelo);
+  }
+  .tela[data-tom="advertencia"] ::selection {
+    background: var(--sobre-amarelo);
+    color: var(--amarelo);
+  }
+
+  /* ---------- tipografia ---------- */
+  .titulo {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(2.5rem, 11.5vw, 3.75rem);
+    line-height: 0.92;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+  }
+  .numero {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 0.84;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .titulo {
+      font-size: 5rem;
+    }
+  }
+
+  /* faixa pintada no chão: uma linha de tinta em cima de cada bloco de número */
+  .baia {
+    border-top: 3px solid var(--tinta);
+    padding-top: 0.875rem;
+  }
+  .tela[data-tom="advertencia"] .baia {
+    border-top-color: var(--sobre-amarelo);
+  }
+
+  /* ---------- navegação: uma fileira de vagas ---------- */
+  .vaga-trilho {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.5rem;
+    border: 2px solid rgb(243 240 230 / 0.3);
+    border-right-width: 0;
+    color: var(--tinta-3);
+    font-family: var(--font-estencil);
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  li:last-child > .vaga-trilho {
+    border-right-width: 2px;
+  }
+  .vaga-trilho:hover {
+    color: var(--tinta);
+    background: rgb(243 240 230 / 0.08);
+  }
+  .vaga-trilho[aria-current="step"] {
+    background: var(--amarelo);
+    border-color: var(--amarelo);
+    color: var(--sobre-amarelo);
+  }
+  .vaga-trilho:focus-visible {
+    z-index: 1;
+  }
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .vaga-trilho {
+      width: 3.125rem;
+      height: 100%;
+      max-height: 3rem;
+      border-right-width: 0;
+      border-bottom-width: 0;
+      border-left-width: 2px;
+    }
+    li:last-child > .vaga-trilho {
+      border-right-width: 0;
+      border-bottom-width: 2px;
+    }
+  }
+
+  /* ---------- foto analisada (capa e "como a rede decide") ---------- */
   .demo-palco .camada {
     filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.95));
+  }
+  .demo-palco .grade {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .demo-palco[data-etapa="grade"] .grade {
+    opacity: 1;
+  }
+  .demo-palco .grade-linhas {
+    stroke: rgb(62 230 255 / 0.3);
+    stroke-width: 1;
+  }
+  .demo-palco .grade-celula {
+    fill: rgb(62 230 255 / 0.32);
+    stroke: var(--carro);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .demo-palco .grade-centro {
+    fill: var(--carro);
   }
   .demo-palco .det {
     fill: none;
@@ -201,6 +360,7 @@
     transform-origin: center;
     transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .demo-palco[data-etapa="grade"] .det,
   .demo-palco[data-etapa="carros"] .det {
     opacity: 1;
   }
@@ -229,6 +389,9 @@
   .demo-palco[data-etapa="resultado"] .vaga {
     opacity: 1;
     pointer-events: auto;
+  }
+  .demo-palco[data-fixo="true"] .vaga {
+    pointer-events: none;
   }
   .demo-palco .vaga-area {
     fill: transparent;
@@ -260,27 +423,6 @@
     stroke-width: 3.5;
     stroke-dasharray: none;
   }
-  .demo-palco .vaga-num {
-    display: none;
-    font-weight: 700;
-    font-size: 26px;
-    fill: var(--vaga);
-    stroke: rgb(0 0 0 / 0.85);
-    stroke-width: 4px;
-    stroke-linejoin: round;
-    paint-order: stroke;
-    text-anchor: middle;
-    dominant-baseline: central;
-    pointer-events: none;
-  }
-  .demo-palco[data-etapa="vagas"] .vaga-num {
-    display: inline;
-  }
-  @container palco (max-width: 34rem) {
-    .demo-palco[data-etapa="vagas"] .vaga-num {
-      display: none;
-    }
-  }
   .demo-palco .vaga-erro {
     display: none;
     pointer-events: none;
@@ -295,7 +437,7 @@
     vector-effect: non-scaling-stroke;
   }
 
-  /* varredura: a rede "olha" a foto inteira de uma vez */
+  /* varredura: a rede olha a foto inteira de uma vez */
   .varredura {
     position: absolute;
     inset-block: 0;
@@ -317,7 +459,7 @@
     100% { transform: translateX(460%); opacity: 0; }
   }
 
-  /* ---------- foto do problema: as 100 vagas acendem da esquerda para a direita ---------- */
+  /* ---------- o problema: as 100 vagas acendem da esquerda para a direita ---------- */
   .vaga-pucpr {
     fill: rgb(255 198 26 / 0.1);
     stroke: var(--vaga);
@@ -325,13 +467,13 @@
     vector-effect: non-scaling-stroke;
   }
   @media (prefers-reduced-motion: no-preference) {
-    [data-visivel="true"] .vaga-pucpr {
+    .tela[data-vista="true"] .vaga-pucpr {
       animation: acender-vaga 0.8s ease-out both;
-      animation-delay: calc(var(--ordem) * 1300ms);
+      animation-delay: calc(var(--ordem) * 1300ms + 250ms);
     }
-    [data-visivel="true"] .sensor {
+    .tela[data-vista="true"] .sensor {
       animation: instalar-sensor 0.45s ease-out both;
-      animation-delay: calc(var(--i) * 14ms);
+      animation-delay: calc(var(--i) * 12ms + 250ms);
     }
   }
   @keyframes acender-vaga {
@@ -339,48 +481,53 @@
     30% { fill: rgb(255 198 26 / 0.65); }
     100% { fill: rgb(255 198 26 / 0.1); }
   }
-  /* os 100 sensores aparecem acesos; ao entrar na tela, são "instalados" um a um */
-  .sensor {
-    background: var(--amarelo);
-  }
   @keyframes instalar-sensor {
     0% { opacity: 0.12; transform: scale(0.6); }
     100% { opacity: 1; transform: scale(1); }
   }
 
-  /* ---------- grade da rede ---------- */
-  .celula-ativa {
-    fill: rgb(62 230 255 / 0.28);
-    stroke: var(--carro);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
+  /* ---------- barras que crescem quando a tela aparece ---------- */
+  .barra {
+    transform-origin: left center;
   }
   @media (prefers-reduced-motion: no-preference) {
-    [data-visivel="true"] .celula-ativa {
-      animation: piscar-celula 0.9s ease-out both;
-      animation-delay: calc(var(--ordem) * 1100ms);
+    .tela:not([data-vista="true"]) .barra {
+      transform: scaleX(0);
+    }
+    .tela[data-vista="true"] .barra {
+      animation: crescer-barra 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      animation-delay: calc(var(--i, 0) * 170ms + 250ms);
+    }
+    .tela:not([data-vista="true"]) .surge {
+      opacity: 0;
+    }
+    .tela[data-vista="true"] .surge {
+      animation: surgir 0.4s ease-out both;
+      animation-delay: calc(var(--i, 0) * 170ms + 900ms);
+    }
+    /* o número que desmente o primeiro resultado */
+    .tela:not([data-vista="true"]) .queda {
+      opacity: 0;
+    }
+    .tela[data-vista="true"] .queda {
+      animation: cair 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+      animation-delay: 1.3s;
     }
   }
-  @keyframes piscar-celula {
-    0% { fill: rgb(62 230 255 / 0.28); }
-    35% { fill: rgb(62 230 255 / 0.8); }
-    100% { fill: rgb(62 230 255 / 0.28); }
+  @keyframes crescer-barra {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes surgir {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes cair {
+    from { opacity: 0; transform: translateY(-1.25rem) scale(1.06); }
+    to { opacity: 1; transform: none; }
   }
 
-  /* ---------- arquitetura: um pulso atravessa as camadas, da entrada à saída ---------- */
-  @media (prefers-reduced-motion: no-preference) {
-    [data-visivel="true"] .bloco-rede {
-      animation: pulso-camada 0.9s ease-out both;
-      animation-delay: calc(var(--i) * 160ms);
-    }
-  }
-  @keyframes pulso-camada {
-    0% { filter: brightness(1); }
-    40% { filter: brightness(1.9) drop-shadow(0 0 10px rgb(247 194 27 / 0.55)); }
-    100% { filter: brightness(1); }
-  }
-
-  /* ---------- comparação v1 x v2 ---------- */
+  /* ---------- comparação lado a lado ---------- */
   .cmp-vaga {
     fill: none;
     stroke: var(--vaga);
@@ -394,16 +541,10 @@
     vector-effect: non-scaling-stroke;
   }
 
-  /* ---------- faixa de pista: linha tracejada amarela ---------- */
+  /* faixa tracejada de pista */
   .faixa-pista {
-    height: 4px;
-    background: repeating-linear-gradient(90deg, var(--amarelo) 0 28px, transparent 28px 48px);
-    opacity: 0.85;
-  }
-  .faixa-pista-v {
-    width: 3px;
-    background: repeating-linear-gradient(180deg, var(--amarelo) 0 18px, transparent 18px 32px);
-    opacity: 0.55;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--amarelo) 0 1.75rem, transparent 1.75rem 3rem);
   }
 }
 

@@ -12,32 +12,38 @@ import {
   PauseIcon,
   PencilSimpleIcon,
   PlayIcon,
-  ShieldCheckIcon,
   TrashIcon,
   UploadSimpleIcon,
   WarningIcon,
   XIcon,
 } from "@phosphor-icons/react";
 
+import { useDeck, useTela } from "@/apresentacao/deck";
+import { Legenda, Tela, Titulo } from "@/apresentacao/Tela";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Amostra } from "@/componentes/Amostra";
-import { CabecalhoSecao, Conteiner } from "@/componentes/Conteiner";
+import { Placar } from "@/componentes/Placar";
 import { Termo } from "@/componentes/Termo";
 import { EXEMPLOS, NOME_CLIMA, type Exemplo, type QuadroDia } from "@/componentes/teste/exemplos";
 import { useDetector, type Camada, type Detector } from "@/componentes/teste/useDetector";
 import { formaDeSalvar } from "@/lib/baixar";
 import { decimal, inteiro, porcento } from "@/lib/formato";
-import { temWebGPU } from "@/rede";
 import { cn } from "@/lib/utils";
+import { temWebGPU } from "@/rede";
+
+// A rede do trabalho rodando no navegador. A lógica (rede, editor de vagas,
+// vídeo) está em componentes/teste e em rede/; aqui fica só a tela.
 
 const plural = (n: number, um: string, varios: string) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 /** 35 -> "35 ms"; 2837 -> "2,8 s" */
 const duracao = (ms: number) => (ms < 1000 ? `${inteiro(ms)} ms` : `${decimal(ms / 1000, 1)} s`);
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const horario = (q: QuadroDia) => q.hora.replace(":", "h");
+
+const ROTULO = "text-base leading-none font-bold text-tinta-2";
 
 function descreverPalco(d: Detector) {
   const m = d.midia;
@@ -49,8 +55,10 @@ function descreverPalco(d: Detector) {
   return `${t}.`;
 }
 
-export function TesteVoce() {
+export function AoVivo() {
   const d = useDetector();
+  const { atual, palco } = useDeck();
+  const { ativa, indice } = useTela("ao-vivo");
   const arquivoRef = useRef<HTMLInputElement>(null);
   const escolher = () => arquivoRef.current?.click();
 
@@ -66,45 +74,58 @@ export function TesteVoce() {
     return () => window.removeEventListener("keydown", tecla);
   }, [editando, acoes]);
 
+  // A rede (3,7 MB) começa a carregar duas telas antes, para chegar pronta.
+  const perto = atual >= indice - 2;
+  const { iniciarMotor } = d;
+  const ocioso = d.motor.fase === "ocioso";
+  useEffect(() => {
+    if (perto && ocioso) void iniciarMotor(temWebGPU() ? "gpu" : "cpu");
+  }, [perto, ocioso, iniciarMotor]);
+
+  // Na apresentação, a tela nunca chega vazia: abre a foto de exemplo na primeira vez.
+  const abriu = useRef(false);
+  const { abrirExemplo } = d;
+  const vazio = !d.midia && !d.abrindo;
+  useEffect(() => {
+    if (!ativa || !palco || abriu.current || !vazio) return;
+    abriu.current = true;
+    void abrirExemplo(EXEMPLOS.find((e) => e.id === "nublado") ?? EXEMPLOS[0]);
+  }, [ativa, palco, vazio, abrirExemplo]);
+
   return (
-    <section
-      id="teste"
-      aria-labelledby="teste-titulo"
-      className="relative isolate overflow-hidden border-y border-white/[0.06] bg-[#0e1113] py-20 lg:py-28"
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-64 -z-10 h-[48rem] bg-[radial-gradient(55%_50%_at_38%_50%,rgb(62_230_255/0.09),transparent_72%)]"
-      />
-      <Conteiner className="grid gap-12 lg:gap-14">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-end lg:gap-16">
-          <CabecalhoSecao id="teste-titulo" titulo="Teste você mesmo">
-            <p>
-              A mesma rede do trabalho roda aqui, dentro do seu navegador. Solte uma foto ou um vídeo de estacionamento visto do alto, ou
-              comece por um dos exemplos: ela procura os carros quadro a quadro e decide cada vaga.
-            </p>
-          </CabecalhoSecao>
-          <p className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-[0.9375rem] leading-relaxed text-tinta-2">
-            <ShieldCheckIcon weight="duotone" className="mt-0.5 size-6 shrink-0 text-livre" aria-hidden="true" />
-            <span>
-              <strong className="font-bold text-tinta">Nada sai do seu computador.</strong> A foto ou o vídeo é lido e analisado aqui mesmo,
-              sem servidor.
-            </span>
-          </p>
+    <Tela id="ao-vivo">
+      <div className="grid gap-5 palco:h-[44.5rem] palco:grid-rows-[auto_minmax(0,1fr)] palco:gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <Titulo de="ao-vivo">Ao vivo</Titulo>
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+            <div role="group" aria-label="Exemplos" className="flex gap-2">
+              {EXEMPLOS.map((ex) => (
+                <BotaoExemplo key={ex.id} ex={ex} d={d} />
+              ))}
+            </div>
+            <div className="grid gap-1.5">
+              <Button variant="outline" onClick={escolher} disabled={d.abrindo === "arquivo"}>
+                <FolderOpenIcon weight="bold" aria-hidden="true" />
+                Escolher arquivo
+              </Button>
+              <span className="text-center text-[0.8125rem] leading-none text-tinta-3 pointer-coarse:hidden">ou arraste para o quadro</span>
+            </div>
+          </div>
         </div>
 
-        <div className="grid gap-6 [grid-template-areas:'palco'_'painel'_'controles'] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'palco_painel'_'controles_painel'] xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-8">
-          <div className="grid min-w-0 gap-3 [grid-area:palco]">
+        <div className="grid gap-6 palco:min-h-0 palco:grid-cols-[minmax(0,1fr)_21.5rem] palco:gap-8">
+          <div className="grid min-w-0 gap-3 palco:flex palco:min-h-0 palco:flex-col">
             <PalcoTeste d={d} escolher={escolher} />
             {d.midia?.tipo === "video" && <ControlesVideo d={d} />}
             {d.midia && !d.midia.exemplo && <FerramentasVagas d={d} />}
+            <Legenda className="shrink-0">
+              A rede roda neste navegador, e a foto ou o vídeo não sai do computador. Os exemplos são da câmera <Termo>UFPR05</Termo>, que
+              esta rede não viu no treino: a página usa os pesos do cenário de câmera nova, treinados só com o <Termo>PKLot</Termo>.
+            </Legenda>
           </div>
-          <PainelTeste d={d} escolher={escolher} />
-          <BarraControles d={d} />
+          <Painel d={d} />
         </div>
-
-        <Limites />
-      </Conteiner>
+      </div>
       <input
         ref={arquivoRef}
         type="file"
@@ -118,7 +139,7 @@ export function TesteVoce() {
           e.target.value = "";
         }}
       />
-    </section>
+    </Tela>
   );
 }
 
@@ -143,8 +164,8 @@ function PalcoTeste({ d, escolher }: { d: Detector; escolher: () => void }) {
     <div
       ref={d.palcoRef}
       className={cn(
-        "relative aspect-[4/3] overflow-hidden rounded-xl bg-[#090b0d] ring-1 ring-white/10 transition-shadow duration-200 sm:aspect-video",
-        arrastando && "shadow-[0_0_0_6px_rgb(247_194_27/0.18)] ring-2 ring-amarelo",
+        "relative aspect-[4/3] overflow-hidden bg-black ring-1 ring-white/15 transition-shadow duration-200 sm:aspect-video palco:min-h-56 palco:flex-[0_1_auto]",
+        arrastando && "ring-4 ring-amarelo",
       )}
       style={proporcao ? { aspectRatio: proporcao } : undefined}
       onDragEnter={(e) => {
@@ -182,7 +203,7 @@ function PalcoTeste({ d, escolher }: { d: Detector; escolher: () => void }) {
         aria-describedby={daPessoa ? "teste-dica-vagas teste-teclas-vagas" : undefined}
         tabIndex={daPessoa ? 0 : undefined}
         className={cn(
-          "absolute inset-0 size-full rounded-xl",
+          "absolute inset-0 size-full",
           daPessoa && (d.edicao.desenhando || d.edicao.selecao) && "touch-none",
           d.edicao.desenhando && "cursor-crosshair",
         )}
@@ -194,19 +215,17 @@ function PalcoTeste({ d, escolher }: { d: Detector; escolher: () => void }) {
         <div className="absolute inset-0 grid place-items-center p-5">
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.045)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.045)_1px,transparent_1px)] bg-[size:calc(100%/26)_calc(100%/26)]"
+            className="absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[size:calc(100%/26)_calc(100%/26)]"
           />
-          <div aria-hidden="true" className="absolute inset-4 rounded-lg border-2 border-dashed border-amarelo/35 sm:inset-6" />
-          <div className="relative grid max-w-[28rem] justify-items-center gap-3 text-center sm:gap-4">
-            <span className="grid size-14 place-items-center rounded-full bg-amarelo/10 text-amarelo ring-1 ring-amarelo/30 sm:size-16">
-              <UploadSimpleIcon weight="bold" className="size-7" aria-hidden="true" />
-            </span>
-            <p className="text-xl leading-tight font-black tracking-[-0.02em] sm:text-3xl">
+          <div aria-hidden="true" className="absolute inset-4 border-2 border-dashed border-amarelo/40 sm:inset-6" />
+          <div className="relative grid max-w-[30rem] justify-items-center gap-4 text-center">
+            <UploadSimpleIcon weight="bold" className="size-10 text-amarelo" aria-hidden="true" />
+            <p className="font-display text-3xl leading-none font-extrabold uppercase sm:text-[2.75rem]">
               <span className="pointer-coarse:hidden">Arraste uma foto ou um vídeo para cá</span>
               <span className="hidden pointer-coarse:inline">Escolha uma foto ou um vídeo</span>
             </p>
-            <p className="hidden text-[0.9375rem] text-tinta-2 sm:block">De preferência um estacionamento visto do alto, como nos exemplos.</p>
-            <Button onClick={escolher} className="mt-1">
+            <p className="hidden text-lg text-tinta-2 sm:block">De preferência um estacionamento visto do alto, como nos exemplos.</p>
+            <Button onClick={escolher}>
               <FolderOpenIcon weight="bold" aria-hidden="true" />
               Escolher arquivo
             </Button>
@@ -214,19 +233,11 @@ function PalcoTeste({ d, escolher }: { d: Detector; escolher: () => void }) {
         </div>
       )}
 
-      {/* cantos de visor de câmera */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-2 sm:inset-4 [&>span]:size-3.5 sm:[&>span]:size-5">
-        <span className="absolute top-0 left-0 rounded-tl-sm border-t-2 border-l-2 border-amarelo/80" />
-        <span className="absolute top-0 right-0 rounded-tr-sm border-t-2 border-r-2 border-amarelo/80" />
-        <span className="absolute bottom-0 left-0 rounded-bl-sm border-b-2 border-l-2 border-amarelo/80" />
-        <span className="absolute right-0 bottom-0 rounded-br-sm border-r-2 border-b-2 border-amarelo/80" />
-      </div>
-
       {m && <ChipsPalco d={d} />}
 
       {(d.abrindo || d.analisando || d.motor.fase === "carregando") && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center sm:bottom-7">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[rgb(9_11_13/0.8)] px-4 py-2 text-sm font-semibold backdrop-blur-md">
+        <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center">
+          <span className="inline-flex items-center gap-2 bg-piso/90 px-4 py-2 text-base font-semibold ring-1 ring-white/15">
             <CircleNotchIcon weight="bold" className="size-4 animate-spin text-carro" aria-hidden="true" />
             {d.abrindo ? "Abrindo…" : d.motor.fase === "carregando" ? "Carregando a rede…" : "Procurando carros…"}
           </span>
@@ -234,8 +245,8 @@ function PalcoTeste({ d, escolher }: { d: Detector; escolher: () => void }) {
       )}
 
       {arrastando && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[rgb(247_194_27/0.12)] backdrop-blur-[2px]">
-          <p className="rounded-full bg-amarelo px-6 py-3 text-lg font-black text-sobre-amarelo shadow-lg">Solte para analisar</p>
+        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-amarelo/15">
+          <p className="bg-amarelo px-6 py-3 font-display text-3xl font-extrabold text-sobre-amarelo uppercase">Solte para analisar</p>
         </div>
       )}
 
@@ -255,12 +266,12 @@ function MenuSelecao({ d }: { d: Detector }) {
     <div
       role="toolbar"
       aria-label={sel.tipo === "sugestao" ? `Sugestão ${sel.i + 1}` : `Vaga ${sel.i + 1}`}
-      className="absolute z-20 flex items-center gap-1 rounded-lg border border-white/15 bg-[rgb(9_11_13/0.92)] p-1 whitespace-nowrap shadow-[0_12px_32px_rgb(0_0_0/0.5)] backdrop-blur-md"
+      className="absolute z-20 flex items-center gap-1 bg-piso/95 p-1 whitespace-nowrap shadow-[0_12px_32px_rgb(0_0_0/0.5)] ring-1 ring-white/20"
       style={{ left: pos.x, top: pos.y, transform: `translate(max(-100%, calc(-1 * ${pos.x}px + 8px)), ${pos.embaixo ? "0" : "-100%"})` }}
     >
       {sel.tipo === "sugestao" ? (
         <>
-          <span className="px-2 text-xs font-semibold text-tinta-2 tabular-nums">
+          <span className="px-2 text-sm font-semibold text-tinta-2 tabular-nums">
             Sugestão {sel.i + 1} de {d.edicao.sugestoes}
           </span>
           <Button size="sm" onClick={() => d.acoes.aceitar(sel.i)}>
@@ -274,7 +285,7 @@ function MenuSelecao({ d }: { d: Detector }) {
         </>
       ) : (
         <>
-          <span className="px-2 text-xs font-semibold text-tinta-2 tabular-nums">Vaga {sel.i + 1}</span>
+          <span className="px-2 text-sm font-semibold text-tinta-2 tabular-nums">Vaga {sel.i + 1}</span>
           <Button size="sm" variant="ghost" className="w-9 px-0" aria-label="Girar 5 graus para a esquerda" onClick={() => d.acoes.girar(-5 * grau)}>
             <ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />
           </Button>
@@ -295,31 +306,19 @@ function ChipsPalco({ d }: { d: Detector }) {
   const m = d.midia!;
   const ex = m.exemplo;
   const q = ex?.quadros && d.resumo?.quadro != null ? ex.quadros[d.resumo.quadro] : null;
-  const partes = q
-    ? ["UFPR05", ex!.detalhe.split(",")[0], horario(q), NOME_CLIMA[q.clima]]
+  const texto = q
+    ? `UFPR05, ${ex!.detalhe.split(",")[0]}, ${horario(q)}, ${NOME_CLIMA[q.clima].toLowerCase()}`
     : ex
-      ? ["UFPR05", ex.rotulo, ex.detalhe]
-      : [m.nome];
+      ? `UFPR05, ${ex.rotulo.toLowerCase()}, ${ex.detalhe}`
+      : m.nome;
   const r = d.resumo;
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-end gap-3 sm:inset-x-8 sm:top-7 sm:justify-between"
-    >
-      <span className="hidden max-w-[70%] truncate rounded-md bg-[rgb(9_11_13/0.72)] px-2.5 py-1 text-sm font-semibold backdrop-blur-sm sm:block">
-        {partes.map((t, i) => (
-          <span key={i}>
-            {i > 0 && <span className="px-1.5 text-tinta-3">·</span>}
-            {t}
-          </span>
-        ))}
-      </span>
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-3">
+      <span className="hidden max-w-[70%] truncate bg-piso/85 px-2.5 py-1 text-[0.9375rem] font-semibold sm:block">{texto}</span>
       {r && (
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[rgb(9_11_13/0.72)] px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums backdrop-blur-sm sm:gap-2 sm:px-2.5 sm:py-1 sm:text-sm">
+        <span className="ml-auto inline-flex shrink-0 items-center gap-2 bg-piso/85 px-2.5 py-1 text-[0.9375rem] font-semibold tabular-nums">
           <span className={cn("size-2 rounded-full bg-carro", d.tocando && "animate-pulse")} />
-          {r.tipo === "gpu" ? "WebGPU" : "CPU"}
-          <span className="text-tinta-3">·</span>
-          {duracao(r.ms)}
+          {r.tipo === "gpu" ? "WebGPU" : "CPU"}, {duracao(r.ms)}
         </span>
       )}
     </div>
@@ -333,22 +332,22 @@ function DicaFoco({ d }: { d: Detector }) {
   if (f.tipo === "carro") {
     const det = d.detalhes.deteccao(f.i);
     if (!det) return null;
-    texto = `Carro · confiança ${decimal(det.score)}`;
+    texto = `Carro, confiança ${decimal(det.score)}`;
   } else if (f.tipo === "sugestao") {
-    texto = `Sugestão ${f.i + 1} · clique para aceitar ou recusar`;
+    texto = `Sugestão ${f.i + 1}: clique para aceitar ou recusar`;
   } else {
     const estado = d.detalhes.vaga(f.i);
     texto = `Vaga ${f.i + 1}`;
     if (estado) {
-      texto += ` · ${estado.ocupada ? "ocupada" : "livre"} · IoU ${decimal(estado.iou)}`;
-      if (estado.certa === false) texto += ` · o PKLot diz ${estado.ocupada ? "livre" : "ocupada"}`;
+      texto += `: ${estado.ocupada ? "ocupada" : "livre"}, IoU ${decimal(estado.iou)}`;
+      if (estado.certa === false) texto += `; o PKLot diz ${estado.ocupada ? "livre" : "ocupada"}`;
     }
   }
   const aDireita = f.x > largura - 260;
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute z-10 rounded-md border border-white/15 bg-[rgb(9_11_13/0.88)] px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap tabular-nums shadow-lg backdrop-blur-md"
+      className="pointer-events-none absolute z-10 bg-piso/95 px-2.5 py-1.5 text-[0.9375rem] font-semibold whitespace-nowrap tabular-nums shadow-lg ring-1 ring-white/20"
       style={{ left: f.x, top: f.y, transform: `translate(${aDireita ? "calc(-100% - 14px)" : "14px"}, 14px)` }}
     >
       {texto}
@@ -370,15 +369,14 @@ function FerramentasVagas({ d }: { d: Detector }) {
     dica = video
       ? "Clique numa sugestão para aceitar ou recusar só ela. As sugestões juntam os lugares onde a rede viu carro parado nos quadros já analisados."
       : "Clique numa sugestão para aceitar ou recusar só ela. Numa foto, a rede só consegue sugerir vagas onde há carro; as vazias você desenha.";
-  else if (e.selecao?.tipo === "vaga")
-    dica = "Arraste a vaga para mover, os quadradinhos para ajustar cada canto e o círculo amarelo para girar.";
+  else if (e.selecao?.tipo === "vaga") dica = "Arraste a vaga para mover, os quadradinhos para ajustar cada canto e o círculo amarelo para girar.";
   else if (e.vagas) dica = "Clique numa vaga para mover, girar ou ajustar os cantos.";
   else dica = "Desenhe as vagas ou peça sugestões: a rede propõe uma vaga em cada carro que encontrou, e você aceita ou recusa.";
 
   return (
-    <div className="grid gap-3 rounded-xl border border-white/10 bg-superficie/60 p-3 sm:p-4">
+    <div className="grid shrink-0 gap-2.5 border-t-2 border-tinta/25 pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-sm font-bold text-tinta-2">Vagas</span>
+        <span className={cn(ROTULO, "mr-1")}>Vagas</span>
         <Toggle variant="outline" pressed={e.desenhando} onPressedChange={d.acoes.desenhar}>
           <PencilSimpleIcon weight="bold" aria-hidden="true" />
           Desenhar vaga
@@ -395,12 +393,12 @@ function FerramentasVagas({ d }: { d: Detector }) {
           <TrashIcon weight="bold" aria-hidden="true" />
           Apagar todas
         </Button>
-        <span className="ml-auto text-sm text-tinta-2 tabular-nums">{plural(e.vagas, "vaga", "vagas")}</span>
+        <span className="ml-auto text-base text-tinta-2 tabular-nums">{plural(e.vagas, "vaga", "vagas")}</span>
       </div>
 
       {e.sugestoes > 0 && !e.desenhando && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-amarelo/40 bg-amarelo/[0.08] px-3 py-2.5">
-          <p className="text-[0.9375rem] leading-snug">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 border-amarelo bg-amarelo/10 px-3 py-2">
+          <p className="text-base leading-snug">
             <strong className="font-bold text-amarelo">{plural(e.sugestoes, "vaga sugerida", "vagas sugeridas")}</strong> a partir dos
             carros encontrados.
           </p>
@@ -417,7 +415,7 @@ function FerramentasVagas({ d }: { d: Detector }) {
         </div>
       )}
 
-      <p id="teste-dica-vagas" className="text-xs leading-relaxed text-tinta-3">
+      <p id="teste-dica-vagas" className="text-[0.9375rem] leading-snug text-tinta-3">
         {dica}
       </p>
       <p id="teste-teclas-vagas" className="sr-only">
@@ -441,9 +439,9 @@ function ControlesVideo({ d }: { d: Detector }) {
   const i = d.resumo?.quadro ?? null;
   const q = quadros && i !== null ? quadros[i] : null;
   return (
-    <div className="grid gap-3 rounded-xl border border-white/10 bg-superficie/60 p-3 sm:p-4">
+    <div className="grid shrink-0 gap-2.5 border-t-2 border-tinta/25 pt-3">
       {quadros && <GraficoDia quadros={quadros} serie={d.resumo?.serie ?? null} atual={i} />}
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-4">
         <Button variant="outline" size="icon" onClick={d.alternarVideo} aria-label={d.tocando ? "Pausar o vídeo" : "Tocar o vídeo"}>
           {d.tocando ? <PauseIcon weight="fill" aria-hidden="true" /> : <PlayIcon weight="fill" aria-hidden="true" />}
         </Button>
@@ -457,12 +455,10 @@ function ControlesVideo({ d }: { d: Detector }) {
           valorTexto={q ? `${horario(q)}, ${NOME_CLIMA[q.clima].toLowerCase()}` : `${mmss(d.tempo.atual)} de ${mmss(d.tempo.total)}`}
           onValueChange={([v]) => d.buscar(v)}
         />
-        <span className="shrink-0 text-right text-sm font-semibold text-tinta-2 tabular-nums">
+        <span className="shrink-0 text-right text-base font-semibold tabular-nums">
           {q ? (
             <>
-              {horario(q)}
-              <span className="px-1.5 font-normal text-tinta-3">·</span>
-              <span className="font-normal">{NOME_CLIMA[q.clima]}</span>
+              {horario(q)} <span className="font-normal text-tinta-2">{NOME_CLIMA[q.clima].toLowerCase()}</span>
             </>
           ) : (
             `${mmss(d.tempo.atual)} / ${mmss(d.tempo.total)}`
@@ -474,14 +470,14 @@ function ControlesVideo({ d }: { d: Detector }) {
 }
 
 const FAIXA_CLIMA: Record<QuadroDia["clima"], string> = {
-  sol: "rgb(247 194 27 / 0.13)",
-  nublado: "rgb(164 172 179 / 0.12)",
+  sol: "rgb(255 198 26 / 0.14)",
+  nublado: "rgb(194 191 180 / 0.12)",
   chuva: "rgb(96 165 250 / 0.2)",
 };
 /** as mesmas cores, cheias, para a legenda */
 const COR_CLIMA: Record<QuadroDia["clima"], string> = {
-  sol: "rgb(247 194 27 / 0.75)",
-  nublado: "rgb(164 172 179 / 0.7)",
+  sol: "rgb(255 198 26 / 0.75)",
+  nublado: "rgb(194 191 180 / 0.7)",
   chuva: "rgb(96 165 250 / 0.85)",
 };
 
@@ -490,7 +486,7 @@ function GraficoDia({ quadros, serie, atual }: { quadros: QuadroDia[]; serie: (n
   const n = quadros.length;
   const vagas = quadros[0].rotulos.length;
   const L = 600;
-  const A = 64;
+  const A = 56;
   const x = (i: number) => ((i + 0.5) / n) * L;
   const y = (v: number) => A - 2 - (v / vagas) * (A - 6);
   const rotulo = quadros.map((q) => [...q.rotulos].filter((c) => c === "1").length);
@@ -520,28 +516,28 @@ function GraficoDia({ quadros, serie, atual }: { quadros: QuadroDia[]; serie: (n
 
   return (
     <figure className="grid gap-1.5">
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-tinta-2">
-        <span className="font-semibold text-tinta">Vagas ocupadas ao longo do dia</span>
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[0.875rem] text-tinta-2">
+        <span className="font-bold text-tinta">Vagas ocupadas ao longo do dia</span>
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-[2px] bg-white/25" aria-hidden="true" />
+            <span className="h-2.5 w-4 bg-white/25" aria-hidden="true" />
             <span>
               Rótulo do <Termo>PKLot</Termo>
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-[3px] w-4 rounded-full bg-carro" aria-hidden="true" />
+            <span className="h-[3px] w-4 bg-carro" aria-hidden="true" />
             Rede, nos quadros já analisados
           </span>
           {(["sol", "nublado", "chuva"] as const).map((c) => (
             <span key={c} className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-[2px]" style={{ background: COR_CLIMA[c] }} aria-hidden="true" />
+              <span className="size-2.5" style={{ background: COR_CLIMA[c] }} aria-hidden="true" />
               {NOME_CLIMA[c]}
             </span>
           ))}
         </span>
       </figcaption>
-      <svg viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="h-16 w-full" aria-hidden="true">
+      <svg viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="h-14 w-full" aria-hidden="true">
         {faixas.map((f) => (
           <rect key={f.de} x={(f.de / n) * L} width={((f.ate - f.de + 1) / n) * L} y={0} height={A} style={{ fill: FAIXA_CLIMA[f.clima] }} />
         ))}
@@ -553,7 +549,7 @@ function GraficoDia({ quadros, serie, atual }: { quadros: QuadroDia[]; serie: (n
           <line x1={x(atual)} x2={x(atual)} y1={0} y2={A} vectorEffect="non-scaling-stroke" style={{ stroke: "var(--amarelo)", strokeWidth: 2 }} />
         )}
       </svg>
-      <div className="relative h-4 text-[0.6875rem] text-tinta-3 tabular-nums" aria-hidden="true">
+      <div className="relative h-4 text-[0.75rem] text-tinta-3 tabular-nums" aria-hidden="true">
         {horas.map((p) => (
           <span key={p.h} className="absolute -translate-x-1/2" style={{ left: `${((p.i + 0.5) / n) * 100}%` }}>
             {p.h}h
@@ -564,7 +560,7 @@ function GraficoDia({ quadros, serie, atual }: { quadros: QuadroDia[]; serie: (n
   );
 }
 
-// ---------------------------------------------------------------- painel
+// ---------------------------------------------------------------- exemplos e painel
 
 function BotaoExemplo({ ex, d }: { ex: Exemplo; d: Detector }) {
   const ativo = d.midia?.exemplo?.id === ex.id;
@@ -573,139 +569,29 @@ function BotaoExemplo({ ex, d }: { ex: Exemplo; d: Detector }) {
     <button
       type="button"
       aria-pressed={ativo}
+      aria-label={`Exemplo: ${ex.rotulo}, ${ex.detalhe}`}
       onClick={() => void d.abrirExemplo(ex)}
       className={cn(
-        "group grid overflow-hidden rounded-lg border bg-superficie text-left transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-px",
-        ativo ? "border-amarelo shadow-[0_0_0_1px_var(--amarelo),0_10px_30px_rgb(247_194_27/0.15)]" : "border-white/10 hover:border-white/35",
+        "group relative block aspect-video w-[5.25rem] overflow-hidden bg-piso-3 ring-2 transition-[box-shadow] duration-150 sm:w-28",
+        ativo ? "ring-amarelo" : "ring-white/15 hover:ring-white/60",
       )}
     >
-      <span className="relative block aspect-video overflow-hidden bg-[#2a2f33]">
-        <img
-          src={ex.capa}
-          alt=""
-          width={640}
-          height={360}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
-        />
-        {ex.tipo === "video" && (
-          <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[0.6875rem] font-bold">
-            <PlayIcon weight="fill" className="size-3" aria-hidden="true" />
-            Vídeo
-          </span>
-        )}
-        {abrindo && (
-          <span className="absolute inset-0 grid place-items-center bg-black/55">
-            <CircleNotchIcon weight="bold" className="size-6 animate-spin text-amarelo" aria-hidden="true" />
-          </span>
-        )}
+      <img src={ex.capa} alt="" width={640} height={360} loading="lazy" decoding="async" className="size-full object-cover" />
+      <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-[linear-gradient(0deg,rgb(0_0_0/0.85),transparent)] px-1.5 pt-4 pb-1 text-left text-[0.8125rem] leading-none font-bold">
+        {ex.tipo === "video" && <PlayIcon weight="fill" className="size-3 shrink-0" aria-hidden="true" />}
+        {ex.id === "dia" ? "Dia inteiro" : ex.rotulo}
       </span>
-      <span className="grid gap-0.5 px-2.5 py-2">
-        <span className="text-sm leading-tight font-bold">{ex.rotulo}</span>
-        <span className="text-xs leading-tight text-tinta-2 tabular-nums">{ex.detalhe}</span>
-      </span>
+      {abrindo && (
+        <span className="absolute inset-0 grid place-items-center bg-black/55">
+          <CircleNotchIcon weight="bold" className="size-6 animate-spin text-amarelo" aria-hidden="true" />
+        </span>
+      )}
     </button>
-  );
-}
-
-function Numero({ valor, rotulo, cor }: { valor: number; rotulo: string; cor: string }) {
-  return (
-    <p className="grid">
-      <span className={cn("text-5xl leading-none font-black tracking-[-0.04em] tabular-nums", cor)}>{inteiro(valor)}</span>
-      <span className="mt-1.5 text-sm font-semibold text-tinta-2">{rotulo}</span>
-    </p>
   );
 }
 
 function Resultado({ d }: { d: Detector }) {
   const r = d.resumo;
-  return (
-    <div
-      aria-live={d.tocando ? "off" : "polite"}
-      className="grid gap-4 rounded-xl border border-white/10 bg-superficie p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.05)]"
-    >
-      <h3 className="text-sm font-bold text-tinta-2">Resultado</h3>
-      {r ? (
-        <>
-          <div className="flex flex-wrap items-end gap-x-7 gap-y-4">
-            <Numero valor={r.carros} rotulo={r.carros === 1 ? "carro" : "carros"} cor="text-carro" />
-            {r.vagas > 0 && (
-              <>
-                <Numero valor={r.vagas - r.ocupadas} rotulo={r.vagas - r.ocupadas === 1 ? "vaga livre" : "vagas livres"} cor="text-livre" />
-                <Numero valor={r.ocupadas} rotulo={r.ocupadas === 1 ? "ocupada" : "ocupadas"} cor="text-ocupada" />
-              </>
-            )}
-          </div>
-          {r.certas !== null && (
-            <p className="text-[0.9375rem] leading-snug">
-              <strong className="font-black text-amarelo tabular-nums">
-                {inteiro(r.certas)} de {inteiro(r.vagas)}
-              </strong>{" "}
-              vagas conferem com o rótulo do <Termo>PKLot</Termo>
-              {r.quadro !== null ? " neste quadro" : ""}.
-            </p>
-          )}
-          {r.acumulado && r.acumulado.quadros > 1 && (
-            <p className="text-[0.9375rem] leading-snug text-tinta-2">
-              No vídeo até agora: <strong className="font-bold text-tinta tabular-nums">{porcento(r.acumulado.certas / r.acumulado.total)}</strong>{" "}
-              de acerto em {plural(r.acumulado.quadros, "quadro", "quadros")}.
-            </p>
-          )}
-        </>
-      ) : (
-        <p className="text-[0.9375rem] leading-snug text-tinta-2">
-          {d.midia ? "A rede está analisando." : "Escolha um exemplo ou abra um arquivo para ver quantos carros a rede encontra."}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function PainelTeste({ d, escolher }: { d: Detector; escolher: () => void }) {
-  return (
-    <div className="grid content-start gap-7 [grid-area:painel]">
-      <div className="grid gap-3">
-        <h3 className="text-sm font-bold text-tinta-2">Exemplos</h3>
-        <div className="grid grid-cols-2 gap-2.5">
-          {EXEMPLOS.map((ex) => (
-            <BotaoExemplo key={ex.id} ex={ex} d={d} />
-          ))}
-        </div>
-        <p className="text-xs leading-relaxed text-tinta-3">
-          Câmera <Termo>UFPR05</Termo> do <Termo>PKLot</Termo>, que a rede nunca viu no treino. O vídeo junta as 147 fotos de 16/03/2013,
-          uma a cada 5 minutos.
-        </p>
-      </div>
-
-      <div className="grid gap-3">
-        <h3 className="text-sm font-bold text-tinta-2">Sua foto ou vídeo</h3>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button variant="outline" onClick={escolher} disabled={d.abrindo === "arquivo"}>
-            <FolderOpenIcon weight="bold" aria-hidden="true" />
-            Escolher arquivo
-          </Button>
-          <span className="text-sm text-tinta-2 pointer-coarse:hidden">ou arraste para o quadro</span>
-        </div>
-        {d.erro && (
-          <p role="alert" className="flex items-start gap-2 rounded-lg border border-ocupada/40 bg-ocupada/10 p-3 text-sm leading-snug">
-            <WarningIcon weight="fill" className="mt-0.5 size-4 shrink-0 text-ocupada" aria-hidden="true" />
-            <span className="flex-1">{d.erro}</span>
-            <button type="button" onClick={d.limparErro} aria-label="Fechar aviso" className="-m-1 grid size-6 place-items-center rounded">
-              <XIcon weight="bold" className="size-3.5" aria-hidden="true" />
-            </button>
-          </p>
-        )}
-      </div>
-
-      <Resultado d={d} />
-
-    </div>
-  );
-}
-
-function BarraControles({ d }: { d: Detector }) {
-  const temVagas = !!d.midia && ((d.midia.exemplo?.vagas.length ?? 0) > 0 || d.edicao.vagas > 0);
   // no Artifact, salvar depende da capacidade `downloads`; sem ela, o botão some
   const [podeSalvar, setPodeSalvar] = useState(() => !window.claude);
   useEffect(() => {
@@ -716,9 +602,70 @@ function BarraControles({ d }: { d: Detector }) {
     };
   }, []);
   return (
-    <div className="grid gap-7 self-start rounded-xl border border-white/10 bg-superficie/60 p-5 [grid-area:controles] md:grid-cols-2 md:gap-x-10 lg:grid-cols-1 lg:p-6 xl:grid-cols-2">
-      <div className="grid content-start gap-3">
-        <span id="teste-mostrar" className="text-sm font-bold text-tinta-2">
+    <div aria-live={d.tocando ? "off" : "polite"} className="grid gap-3">
+      <div className="flex min-h-9 items-center justify-between gap-3">
+        <h3 className={ROTULO}>Resultado</h3>
+        {r && podeSalvar && (
+          <Button variant="ghost" size="sm" className="-mr-2" aria-label="Baixar imagem com o resultado" onClick={() => void d.baixarImagem()}>
+            <DownloadSimpleIcon weight="bold" aria-hidden="true" />
+            Baixar imagem
+          </Button>
+        )}
+      </div>
+      <Placar
+        compacto
+        itens={[
+          { rotulo: r?.carros === 1 ? "carro" : "carros", valor: r ? r.carros : null, cor: "text-carro" },
+          { rotulo: "livres", valor: r && r.vagas > 0 ? r.vagas - r.ocupadas : null, cor: "text-livre" },
+          { rotulo: "ocupadas", valor: r && r.vagas > 0 ? r.ocupadas : null, cor: "text-ocupada" },
+        ]}
+      />
+      <div className="grid min-h-[2.75rem] content-start gap-1">
+        {!r && (
+          <p className="text-base leading-snug text-tinta-2">
+            {d.midia ? "A rede está analisando." : "Escolha um exemplo ou abra um arquivo para ver quantos carros a rede encontra."}
+          </p>
+        )}
+        {r && r.vagas === 0 && <p className="text-base leading-snug text-tinta-2">Sem vagas demarcadas ainda: desenhe ou peça sugestões.</p>}
+        {r && r.certas !== null && (
+          <p className="text-base leading-snug">
+            <strong className="font-bold text-amarelo tabular-nums">
+              {inteiro(r.certas)} de {inteiro(r.vagas)}
+            </strong>{" "}
+            vagas conferem com o rótulo do <Termo>PKLot</Termo>
+            {r.quadro !== null ? " neste quadro" : ""}.
+          </p>
+        )}
+        {r?.acumulado && r.acumulado.quadros > 1 && (
+          <p className="text-base leading-snug text-tinta-2">
+            No vídeo até agora: <strong className="font-bold text-tinta tabular-nums">{porcento(r.acumulado.certas / r.acumulado.total)}</strong> de
+            acerto em {plural(r.acumulado.quadros, "quadro", "quadros")}.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Painel({ d }: { d: Detector }) {
+  const temVagas = !!d.midia && ((d.midia.exemplo?.vagas.length ?? 0) > 0 || d.edicao.vagas > 0);
+
+  return (
+    <div className="grid content-start gap-5">
+      {d.erro && (
+        <p role="alert" className="flex items-start gap-2 border-l-4 border-ocupada bg-ocupada/10 p-3 text-base leading-snug">
+          <WarningIcon weight="fill" className="mt-0.5 size-4 shrink-0 text-ocupada" aria-hidden="true" />
+          <span className="flex-1">{d.erro}</span>
+          <button type="button" onClick={d.limparErro} aria-label="Fechar aviso" className="-m-1 grid size-6 place-items-center">
+            <XIcon weight="bold" className="size-3.5" aria-hidden="true" />
+          </button>
+        </p>
+      )}
+
+      <Resultado d={d} />
+
+      <div className="grid gap-2.5">
+        <span id="teste-mostrar" className={ROTULO}>
           Mostrar
         </span>
         <ToggleGroup
@@ -738,7 +685,7 @@ function BarraControles({ d }: { d: Detector }) {
           </ToggleGroupItem>
           <ToggleGroupItem value="grade">Grade 26 × 26</ToggleGroupItem>
         </ToggleGroup>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-tinta-2" aria-label="Legenda">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-tinta-2" aria-label="Legenda">
           <li className="inline-flex items-center gap-2">
             <Amostra tipo="carro" />
             Carro
@@ -770,17 +717,12 @@ function BarraControles({ d }: { d: Detector }) {
             </li>
           )}
         </ul>
-        {d.camadas.includes("grade") && (
-          <p className="text-xs leading-relaxed text-tinta-3">
-            Cada célula da grade acende com a confiança da rede de que há um carro ali, na foto reduzida para 416 × 416.
-          </p>
-        )}
       </div>
 
-      <div className="grid gap-3">
+      <div className="grid gap-2">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm font-bold text-tinta-2">Confiança mínima</span>
-          <span className="text-xl font-black tabular-nums">{decimal(d.limiar)}</span>
+          <span className={ROTULO}>Confiança mínima</span>
+          <span className="numero text-3xl">{decimal(d.limiar)}</span>
         </div>
         <Slider
           rotulo="Confiança mínima para aceitar um carro"
@@ -791,8 +733,8 @@ function BarraControles({ d }: { d: Detector }) {
           valorTexto={decimal(d.limiar)}
           onValueChange={([v]) => d.setLimiar(Math.round(v * 100) / 100)}
         />
-        <p className="text-xs leading-relaxed text-tinta-3">
-          0,30 é o limiar fixado no trabalho antes do teste.{" "}
+        <p className="text-[0.875rem] leading-snug text-tinta-3">
+          0,30 é o limiar fixado antes do teste.{" "}
           {Math.abs(d.limiar - 0.3) > 1e-6 && (
             <button type="button" className="font-semibold text-tinta underline underline-offset-2" onClick={() => d.setLimiar(0.3)}>
               Voltar para 0,30
@@ -800,15 +742,8 @@ function BarraControles({ d }: { d: Detector }) {
           )}
         </p>
       </div>
+
       <Motor d={d} />
-      {d.resumo && podeSalvar && (
-        <div className="grid content-end justify-items-start">
-          <Button variant="outline" onClick={() => void d.baixarImagem()}>
-            <DownloadSimpleIcon weight="bold" aria-hidden="true" />
-            Baixar imagem com o resultado
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
@@ -825,8 +760,8 @@ function Motor({ d }: { d: Detector }) {
   else if (m.tipo === "cpu") status = "JavaScript puro, no processador: uns 2 s por quadro.";
   else status = "WebGPU, na placa de vídeo.";
   return (
-    <div className="grid gap-3">
-      <span id="teste-motor" className="text-sm font-bold text-tinta-2">
+    <div className="grid gap-2.5">
+      <span id="teste-motor" className={ROTULO}>
         Onde a rede roda
       </span>
       <ToggleGroup
@@ -846,7 +781,7 @@ function Motor({ d }: { d: Detector }) {
           Processador
         </ToggleGroupItem>
       </ToggleGroup>
-      <p className="text-xs leading-relaxed text-tinta-3">
+      <p className="text-[0.875rem] leading-snug text-tinta-3">
         {status}
         {d.resumo && m.fase === "pronto" && (
           <>
@@ -860,38 +795,6 @@ function Motor({ d }: { d: Detector }) {
           Tentar de novo
         </Button>
       )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- limites
-
-function Limites() {
-  const itens = [
-    {
-      titulo: "Onde ela vai bem",
-      texto:
-        "Fotos parecidas com as do treino: estacionamento visto do alto de um prédio, de dia, com cada carro ocupando uns 20 a 60 pixels depois que a foto é reduzida para 416 × 416.",
-    },
-    {
-      titulo: "Onde ela erra mais",
-      texto:
-        "Outros ângulos e alturas, fotos tiradas da rua, noite, carros muito grandes ou muito pequenos na imagem. Num estacionamento que nunca viu, a acurácia medida cai para 70,7%.",
-    },
-    {
-      titulo: "Como as vagas são decididas",
-      texto:
-        "Nos exemplos, as vagas são as marcadas no PKLot. Nas suas fotos, você desenha as vagas ou aceita as sugestões da rede. Uma vaga fica ocupada quando o IoU do retângulo em volta dela com alguma caixa de carro chega a 0,30, como na avaliação do trabalho.",
-    },
-  ];
-  return (
-    <div className="grid gap-6 border-t border-white/10 pt-10 md:grid-cols-3 md:gap-10">
-      {itens.map((it) => (
-        <div key={it.titulo} className="grid content-start gap-2 border-l-2 border-amarelo/60 pl-5">
-          <h3 className="text-lg font-extrabold">{it.titulo}</h3>
-          <p className="text-[0.9375rem] leading-relaxed text-tinta-2">{it.texto}</p>
-        </div>
-      ))}
     </div>
   );
 }
