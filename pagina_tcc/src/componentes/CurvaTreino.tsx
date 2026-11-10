@@ -8,7 +8,7 @@ import { decimal } from "@/lib/formato";
 const { epocas, melhor } = dados.treino;
 const W = 760;
 const H = 330;
-const M = { t: 18, r: 110, b: 40, l: 46 };
+const M = { t: 18, r: 118, b: 44, l: 50 };
 const TETO = 70;
 const x = (e: number) => M.l + ((e - 1) / 59) * (W - M.l - M.r);
 const y = (v: number) => M.t + (1 - Math.min(v, TETO) / TETO) * (H - M.t - M.b);
@@ -47,59 +47,59 @@ export function CurvaTreino() {
           </desc>
           {/* depois da melhor época: a validação piora enquanto o treino continua melhorando */}
           <rect x={x(melhor)} y={M.t} width={x(60) - x(melhor)} height={H - M.t - M.b} style={{ fill: "rgb(255 255 255 / 0.035)" }} />
-          <text x={x(melhor) + 10} y={M.t + 18} style={{ fill: "var(--tinta-2)", fontSize: 12.5 }}>
+          <text x={x(melhor) + 10} y={M.t + 18} style={{ fill: "var(--tinta-2)", fontSize: 15 }}>
             daqui em diante, a validação piora
           </text>
 
           {[0, 20, 40, 60].map((v) => (
             <g key={v}>
               <line x1={M.l} x2={W - M.r} y1={y(v)} y2={y(v)} style={{ stroke: "var(--linha)", strokeWidth: 1 }} />
-              <text x={M.l - 10} y={y(v) + 4} textAnchor="end" style={{ fill: "var(--tinta-3)", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+              <text x={M.l - 10} y={y(v) + 4} textAnchor="end" style={{ fill: "var(--tinta-3)", fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
                 {v}
               </text>
             </g>
           ))}
           {[1, 10, 20, 30, 40, 50, 60].map((e) => (
-            <text key={e} x={x(e)} y={H - 14} textAnchor="middle" style={{ fill: "var(--tinta-3)", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+            <text key={e} x={x(e)} y={H - 14} textAnchor="middle" style={{ fill: "var(--tinta-3)", fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
               {e}
             </text>
           ))}
-          <text x={(M.l + W - M.r) / 2} y={H} textAnchor="middle" style={{ fill: "var(--tinta-3)", fontSize: 12 }}>
+          <text x={(M.l + W - M.r) / 2} y={H} textAnchor="middle" style={{ fill: "var(--tinta-3)", fontSize: 15 }}>
             época
           </text>
 
           <path d={linha("treino")} style={{ fill: "none", stroke: "var(--tinta-2)", strokeWidth: 2, strokeLinejoin: "round" }} />
           <path d={linha("val")} style={{ fill: "none", stroke: "var(--amarelo)", strokeWidth: 2.75, strokeLinejoin: "round" }} />
 
-          <text x={x(1) + 8} y={M.t + 12} style={{ fill: "var(--tinta-3)", fontSize: 11.5 }}>
+          <text x={x(1) + 8} y={M.t + 12} style={{ fill: "var(--tinta-3)", fontSize: 14 }}>
             ↑ 133,8 na época 1
           </text>
 
           <line x1={x(melhor)} x2={x(melhor)} y1={M.t} y2={H - M.b} style={{ stroke: "var(--amarelo)", strokeWidth: 1.25, strokeDasharray: "4 4" }} />
-          <circle cx={x(melhor)} cy={y(melhorPonto.val)} r="6" style={{ fill: "var(--amarelo)", stroke: "var(--superficie)", strokeWidth: 2 }} />
-          <text x={x(melhor) - 10} y={y(melhorPonto.val) + 24} textAnchor="end" style={{ fill: "var(--tinta)", fontSize: 13, fontWeight: 700 }}>
+          <circle cx={x(melhor)} cy={y(melhorPonto.val)} r="6" style={{ fill: "var(--amarelo)", stroke: "var(--piso)", strokeWidth: 2 }} />
+          <text x={x(melhor) - 10} y={y(melhorPonto.val) + 24} textAnchor="end" style={{ fill: "var(--tinta)", fontSize: 16, fontWeight: 700 }}>
             época {melhor}: {decimal(melhorPonto.val)}
           </text>
 
-          <text x={x(60) + 10} y={y(ultima.val) + 4} style={{ fill: "var(--amarelo)", fontSize: 13, fontWeight: 700 }}>
+          <text x={x(60) + 10} y={y(ultima.val) + 4} style={{ fill: "var(--amarelo)", fontSize: 16, fontWeight: 700 }}>
             validação
           </text>
-          <text x={x(60) + 10} y={y(ultima.treino) + 4} style={{ fill: "var(--tinta-2)", fontSize: 13, fontWeight: 700 }}>
+          <text x={x(60) + 10} y={y(ultima.treino) + 4} style={{ fill: "var(--tinta-2)", fontSize: 16, fontWeight: 700 }}>
             treino
           </text>
 
           {ponto && (
             <g aria-hidden="true">
               <line x1={x(ponto.e)} x2={x(ponto.e)} y1={M.t} y2={H - M.b} style={{ stroke: "var(--tinta-3)", strokeWidth: 1 }} />
-              <circle cx={x(ponto.e)} cy={y(ponto.treino)} r="4.5" style={{ fill: "var(--tinta-2)", stroke: "var(--superficie)", strokeWidth: 2 }} />
-              <circle cx={x(ponto.e)} cy={y(ponto.val)} r="4.5" style={{ fill: "var(--amarelo)", stroke: "var(--superficie)", strokeWidth: 2 }} />
+              <circle cx={x(ponto.e)} cy={y(ponto.treino)} r="4.5" style={{ fill: "var(--tinta-2)", stroke: "var(--piso)", strokeWidth: 2 }} />
+              <circle cx={x(ponto.e)} cy={y(ponto.val)} r="4.5" style={{ fill: "var(--amarelo)", stroke: "var(--piso)", strokeWidth: 2 }} />
             </g>
           )}
         </svg>
         {ponto && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 rounded-md border border-white/10 bg-asfalto/95 px-3 py-2 text-sm shadow-lg"
+            className="pointer-events-none absolute top-2 bg-piso/95 px-3 py-2 text-[0.9375rem] shadow-lg ring-1 ring-white/20"
             style={{
               left: `${(x(ponto.e) / W) * 100}%`,
               translate: ponto.e > 40 ? "calc(-100% - 12px) 0" : "12px 0",
@@ -111,7 +111,7 @@ export function CurvaTreino() {
           </div>
         )}
       </div>
-      <figcaption className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-tinta-2">
+      <figcaption className="flex flex-wrap gap-x-6 gap-y-2 text-[0.9375rem] text-tinta-2">
         <span className="inline-flex items-center gap-2">
           <span className="h-0.5 w-6 bg-tinta-2" aria-hidden="true" />
           Perda no treino

@@ -5,7 +5,7 @@ export type TipoAmostra = "carro" | "vaga" | "ocupada" | "livre" | "erro" | "sug
 export function Amostra({ tipo }: { tipo: TipoAmostra }) {
   return (
     <svg viewBox="0 0 28 18" className="h-[18px] w-7 shrink-0" aria-hidden="true">
-      <rect width="28" height="18" rx="3" style={{ fill: "#2a2f33" }} />
+      <rect width="28" height="18" style={{ fill: "#2d2e2e" }} />
       {tipo === "carro" && (
         <rect x="6" y="3.5" width="16" height="11" style={{ fill: "none", stroke: "var(--carro)", strokeWidth: 2 }} />
       )}
@@ -42,7 +42,7 @@ export function Amostra({ tipo }: { tipo: TipoAmostra }) {
       {tipo === "erro" && (
         <>
           <circle cx="14" cy="9" r="6.5" style={{ fill: "#fff" }} />
-          <path d="M11.2 6.2 16.8 11.8 M16.8 6.2 11.2 11.8" style={{ stroke: "#15191c", strokeWidth: 1.8, strokeLinecap: "round" }} />
+          <path d="M11.2 6.2 16.8 11.8 M16.8 6.2 11.2 11.8" style={{ stroke: "#1a1b1b", strokeWidth: 1.8, strokeLinecap: "round" }} />
         </>
       )}
     </svg>
