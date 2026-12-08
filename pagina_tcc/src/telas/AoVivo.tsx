@@ -45,7 +45,7 @@ const horario = (q: QuadroDia) => q.hora.replace(":", "h");
 
 const ROTULO = "text-base leading-none font-bold text-tinta-2";
 
-function descreverPalco(d: Detector) {
+export function descreverPalco(d: Detector) {
   const m = d.midia;
   if (!m) return "Área para soltar uma foto ou um vídeo. Nenhum arquivo aberto.";
   const r = d.resumo;
@@ -257,7 +257,7 @@ function PalcoTeste({ d, escolher }: { d: Detector; escolher: () => void }) {
 }
 
 /** Ações da sugestão ou vaga selecionada, logo acima dela. */
-function MenuSelecao({ d }: { d: Detector }) {
+export function MenuSelecao({ d }: { d: Detector }) {
   const sel = d.edicao.selecao!;
   const pos = d.posicaoDoMenu();
   if (!pos) return null;
@@ -266,7 +266,7 @@ function MenuSelecao({ d }: { d: Detector }) {
     <div
       role="toolbar"
       aria-label={sel.tipo === "sugestao" ? `Sugestão ${sel.i + 1}` : `Vaga ${sel.i + 1}`}
-      className="absolute z-20 flex items-center gap-1 bg-piso/95 p-1 whitespace-nowrap shadow-[0_12px_32px_rgb(0_0_0/0.5)] ring-1 ring-white/20"
+      className="absolute z-20 flex items-center gap-1 bg-piso/95 p-1 whitespace-nowrap shadow-[0_12px_32px_rgb(0_0_0/0.5)] ring-1 ring-tinta/20"
       style={{ left: pos.x, top: pos.y, transform: `translate(max(-100%, calc(-1 * ${pos.x}px + 8px)), ${pos.embaixo ? "0" : "-100%"})` }}
     >
       {sel.tipo === "sugestao" ? (
@@ -325,7 +325,7 @@ function ChipsPalco({ d }: { d: Detector }) {
   );
 }
 
-function DicaFoco({ d }: { d: Detector }) {
+export function DicaFoco({ d }: { d: Detector }) {
   const f = d.foco!;
   const largura = d.palcoRef.current?.clientWidth ?? 0;
   let texto: string;
@@ -347,7 +347,7 @@ function DicaFoco({ d }: { d: Detector }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute z-10 bg-piso/95 px-2.5 py-1.5 text-[0.9375rem] font-semibold whitespace-nowrap tabular-nums shadow-lg ring-1 ring-white/20"
+      className="pointer-events-none absolute z-10 bg-piso/95 px-2.5 py-1.5 text-[0.9375rem] font-semibold whitespace-nowrap tabular-nums shadow-lg ring-1 ring-tinta/20"
       style={{ left: f.x, top: f.y, transform: `translate(${aDireita ? "calc(-100% - 14px)" : "14px"}, 14px)` }}
     >
       {texto}
@@ -357,7 +357,7 @@ function DicaFoco({ d }: { d: Detector }) {
 
 // ---------------------------------------------------------------- vagas da pessoa
 
-function FerramentasVagas({ d }: { d: Detector }) {
+export function FerramentasVagas({ d }: { d: Detector }) {
   const e = d.edicao;
   const video = d.midia?.tipo === "video";
   let dica: string;
@@ -432,7 +432,7 @@ function FerramentasVagas({ d }: { d: Detector }) {
 
 // ---------------------------------------------------------------- vídeo
 
-function ControlesVideo({ d }: { d: Detector }) {
+export function ControlesVideo({ d }: { d: Detector }) {
   const ex = d.midia?.exemplo;
   const quadros = ex?.quadros;
   const fps = ex?.fps;
@@ -482,7 +482,7 @@ const COR_CLIMA: Record<QuadroDia["clima"], string> = {
 };
 
 /** O dia inteiro: vagas ocupadas segundo o PKLot (área) e segundo a rede (linha), com o clima ao fundo. */
-function GraficoDia({ quadros, serie, atual }: { quadros: QuadroDia[]; serie: (number | null)[] | null; atual: number | null }) {
+export function GraficoDia({ quadros, serie, atual }: { quadros: QuadroDia[]; serie: (number | null)[] | null; atual: number | null }) {
   const n = quadros.length;
   const vagas = quadros[0].rotulos.length;
   const L = 600;
@@ -520,7 +520,7 @@ function GraficoDia({ quadros, serie, atual }: { quadros: QuadroDia[]; serie: (n
         <span className="font-bold text-tinta">Vagas ocupadas ao longo do dia</span>
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-4 bg-white/25" aria-hidden="true" />
+            <span className="h-2.5 w-4 bg-tinta/25" aria-hidden="true" />
             <span>
               Rótulo do <Termo>PKLot</Termo>
             </span>
@@ -541,7 +541,7 @@ function GraficoDia({ quadros, serie, atual }: { quadros: QuadroDia[]; serie: (n
         {faixas.map((f) => (
           <rect key={f.de} x={(f.de / n) * L} width={((f.ate - f.de + 1) / n) * L} y={0} height={A} style={{ fill: FAIXA_CLIMA[f.clima] }} />
         ))}
-        <path d={area} style={{ fill: "rgb(255 255 255 / 0.2)" }} />
+        <path d={area} style={{ fill: "color-mix(in srgb, var(--tinta) 20%, transparent)" }} />
         {trechos.map((t, k) => (
           <path key={k} d={t} vectorEffect="non-scaling-stroke" style={{ fill: "none", stroke: "var(--carro)", strokeWidth: 2, strokeLinejoin: "round" }} />
         ))}

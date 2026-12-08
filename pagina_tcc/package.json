@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --outDir ./site"
+    "preview": "vite preview --outDir ./site",
+    "dev:sistema": "vite -c vite.sistema.config.ts",
+    "build:sistema": "tsc --noEmit && vite build -c vite.sistema.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",

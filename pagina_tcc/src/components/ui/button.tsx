@@ -15,7 +15,7 @@ const buttonVariants = cva(
           "bg-primary text-primary-foreground hover:bg-[#ffd54d]",
         outline: "border border-input bg-transparent hover:border-foreground hover:bg-accent",
         vidro:
-          "border border-white/25 bg-piso/70 text-tinta hover:border-white/60 hover:bg-piso/90",
+          "border border-tinta/25 bg-piso/70 text-tinta hover:border-tinta/60 hover:bg-piso/90",
         ghost: "hover:bg-accent hover:text-accent-foreground",
       },
       size: {

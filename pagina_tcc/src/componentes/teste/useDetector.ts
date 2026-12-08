@@ -45,6 +45,23 @@ export interface Midia {
   imagem: HTMLImageElement | null;
   url: string;
   exemplo: Exemplo | null;
+  /** imagem da câmera do aparelho (MediaStream), sem duração */
+  aoVivo?: boolean;
+  /** endereço da câmera IP (link http/https), quando veio de um */
+  remota?: string;
+}
+
+/** Resultado de uma análise feita fora do palco (painel com várias câmeras). */
+export interface AnaliseAvulsa {
+  deteccoes: Deteccao[];
+  estados: EstadoVaga[];
+  ms: number;
+}
+
+export interface OpcoesAbertura {
+  /** link de outro site: pede CORS, senão o navegador não deixa ler os pixels */
+  cors?: boolean;
+  remota?: string;
 }
 
 export type EstadoMotor =
@@ -96,6 +113,29 @@ const INTERVALO_RESUMO = 120;
 const TOLERANCIA = 10;
 
 const urlsExemplos = new Map<string, string>();
+
+/** URL (blob:) com os bytes originais do exemplo, carregados uma vez só. */
+export async function urlDoExemplo(ex: Exemplo): Promise<string> {
+  let url = urlsExemplos.get(ex.id);
+  if (!url) {
+    const [mime, base64] = (await carregarRecurso(ex.recurso, ex.arquivo)) as [string, string];
+    url = URL.createObjectURL(new Blob([deBase64(base64) as Uint8Array<ArrayBuffer>], { type: mime }));
+    urlsExemplos.set(ex.id, url);
+  }
+  return url;
+}
+
+/** Carrega uma imagem; com `cors`, pede acesso ao outro site (para a rede poder ler os pixels). */
+export function carregarImagem(url: string, cors = false): Promise<HTMLImageElement> {
+  // `load`, e não img.decode(): com a aba em segundo plano, decode() pode nunca terminar
+  const img = new Image();
+  if (cors) img.crossOrigin = "anonymous";
+  return new Promise((resolve, reject) => {
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Esta imagem não abre neste navegador. Tente JPG, PNG ou WebP."));
+    img.src = url;
+  });
+}
 
 function mensagemDeErro(e: unknown) {
   return e instanceof Error ? e.message : String(e);
@@ -164,7 +204,15 @@ export function useDetector() {
     serie: [] as (number | null)[],
     ultimoResumo: 0,
     agrupador: new Agrupador(),
+    /** a rede atende um pedido por vez (palco e painel de câmeras dividem a mesma) */
+    fila: Promise.resolve() as Promise<unknown>,
   }).current;
+
+  function rodarNaFila(rede: Motor, entrada: Float32Array) {
+    const pedido = s.fila.then(() => rede.rodar(entrada));
+    s.fila = pedido.catch(() => undefined);
+    return pedido;
+  }
 
   // o editor avisa por aqui; a função muda a cada render, o editor não
   const avisoRef = useRef<(mensagem: string, mudouVagas: boolean) => void>(() => {});
@@ -390,7 +438,7 @@ export function useDetector() {
       try {
         const entrada =
           fonte instanceof HTMLCanvasElement ? prepararEntrada(fonte, fonte.width, fonte.height) : prepararEntrada(fonte, m.largura, m.altura);
-        const { logits, ms } = await rede.rodar(entrada);
+        const { logits, ms } = await rodarNaFila(rede, entrada);
         if (s.midia !== m) return;
         s.ultimo = { logits, ms, quadro };
         s.exibido = fonte;
@@ -480,34 +528,40 @@ export function useDetector() {
     [desenhar, editor, s, sincronizar],
   );
 
+  /** Desliga a câmera, se estiver ligada (o vídeo volta a aceitar `src`). */
+  const pararCamera = useCallback(() => {
+    const v = videoRef.current;
+    const fluxo = v?.srcObject as MediaStream | null | undefined;
+    fluxo?.getTracks().forEach((t) => t.stop());
+    if (v && v.srcObject) v.srcObject = null;
+  }, []);
+
   const abrirImagem = useCallback(
-    async (url: string, nome: string, exemplo: Exemplo | null) => {
-      // `load`, e não img.decode(): com a aba em segundo plano, decode() pode nunca terminar
-      const img = new Image();
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error("Esta imagem não abre neste navegador. Tente JPG, PNG ou WebP."));
-        img.src = url;
-      });
+    async (url: string, nome: string, exemplo: Exemplo | null, opcoes: OpcoesAbertura = {}) => {
+      const img = await carregarImagem(url, opcoes.cors);
       const v = videoRef.current;
+      pararCamera();
       if (v) {
         v.pause();
         v.removeAttribute("src");
         v.load();
       }
-      trocarMidia({ tipo: "imagem", nome, largura: img.naturalWidth, altura: img.naturalHeight, imagem: img, url, exemplo });
+      trocarMidia({ tipo: "imagem", nome, largura: img.naturalWidth, altura: img.naturalHeight, imagem: img, url, exemplo, remota: opcoes.remota });
       s.exibido = img;
       s.revelar = 0;
       desenhar();
       if (s.motor) await analisar();
     },
-    [analisar, desenhar, s, trocarMidia],
+    [analisar, desenhar, pararCamera, s, trocarMidia],
   );
 
   const abrirVideo = useCallback(
-    async (url: string, nome: string, exemplo: Exemplo | null) => {
+    async (url: string, nome: string, exemplo: Exemplo | null, opcoes: OpcoesAbertura = {}) => {
       const v = videoRef.current!;
       v.pause();
+      pararCamera();
+      if (opcoes.cors) v.crossOrigin = "anonymous";
+      else v.removeAttribute("crossorigin");
       await new Promise<void>((resolve, reject) => {
         const ok = () => {
           limpar();
@@ -526,12 +580,12 @@ export function useDetector() {
         v.src = url;
         v.load();
       });
-      trocarMidia({ tipo: "video", nome, largura: v.videoWidth, altura: v.videoHeight, imagem: null, url, exemplo });
+      trocarMidia({ tipo: "video", nome, largura: v.videoWidth, altura: v.videoHeight, imagem: null, url, exemplo, remota: opcoes.remota });
       setTempo({ atual: 0, total: v.duration || 0 });
       await analisar(0);
       if (!reduzir) void v.play().catch(() => undefined);
     },
-    [analisar, reduzir, trocarMidia],
+    [analisar, pararCamera, reduzir, trocarMidia],
   );
 
   /** Se a rede ainda não começou a carregar (a seção nem apareceu na tela), começa agora. */
@@ -539,8 +593,76 @@ export function useDetector() {
     if (!s.motor && !s.iniciando) void iniciarMotor(temWebGPU() ? "gpu" : "cpu");
   }, [iniciarMotor, s]);
 
+  /** Vagas que a pessoa marcou na mídia atual (cópia), para guardar e devolver depois. */
+  const vagasDaPessoa = useCallback((): Poligono[] => editor.vagas.map((p) => p.map((q) => [...q] as Ponto)), [editor]);
+
+  /** Põe de volta vagas guardadas (na mídia da pessoa que acabou de abrir). */
+  const restaurarVagas = useCallback(
+    (vagas: Poligono[]) => {
+      if (!vagas.length || !ehDaPessoa()) return;
+      editor.vagas = vagas.map((p) => p.map((q) => [...q] as Ponto));
+      avisoRef.current(`${vagas.length} ${vagas.length === 1 ? "vaga restaurada" : "vagas restauradas"}.`, true);
+    },
+    // ehDaPessoa só lê `s`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [editor, s],
+  );
+
+  /** A câmera do aparelho, analisada quadro a quadro como um vídeo. */
+  const abrirCamera = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setErro("Este navegador não dá acesso à câmera (é preciso abrir a página por https ou localhost).");
+      return;
+    }
+    setAbrindo("camera");
+    setErro(null);
+    garantirMotor();
+    try {
+      const fluxo = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      const v = videoRef.current!;
+      v.pause();
+      pararCamera();
+      v.removeAttribute("src");
+      await new Promise<void>((resolve, reject) => {
+        const ok = () => {
+          v.removeEventListener("loadedmetadata", ok);
+          resolve();
+        };
+        v.addEventListener("loadedmetadata", ok);
+        v.srcObject = fluxo;
+        setTimeout(() => reject(new Error("A câmera não respondeu.")), 8000);
+      });
+      await v.play().catch(() => undefined);
+      trocarMidia({ tipo: "video", nome: "Câmera ao vivo", largura: v.videoWidth, altura: v.videoHeight, imagem: null, url: "", exemplo: null, aoVivo: true });
+      setTempo({ atual: 0, total: 0 });
+      await analisar(v.currentTime);
+    } catch (e) {
+      const nome = e instanceof DOMException ? e.name : "";
+      if (nome === "NotAllowedError") setErro("O acesso à câmera foi negado. Libere a câmera nas permissões do navegador e tente de novo.");
+      else if (nome === "NotFoundError") setErro("Nenhuma câmera foi encontrada neste aparelho.");
+      else setErro(`Não foi possível ligar a câmera: ${mensagemDeErro(e)}`);
+    } finally {
+      setAbrindo(null);
+    }
+  }, [analisar, garantirMotor, pararCamera, trocarMidia]);
+
+  /** Fecha a mídia atual (e desliga a câmera). */
+  const fechar = useCallback(() => {
+    const v = videoRef.current;
+    pararCamera();
+    if (v) {
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    }
+    trocarMidia(null);
+  }, [pararCamera, trocarMidia]);
+
   const abrirArquivo = useCallback(
-    async (arquivo: File) => {
+    async (arquivo: File, vagas?: Poligono[]) => {
       const tipo = arquivo.type;
       const ehImagem = tipo.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(arquivo.name);
       const ehVideo = tipo.startsWith("video/") || /\.(mp4|m4v|webm|mov|ogv)$/i.test(arquivo.name);
@@ -555,6 +677,7 @@ export function useDetector() {
       try {
         if (ehImagem) await abrirImagem(url, arquivo.name, null);
         else await abrirVideo(url, arquivo.name, null);
+        if (vagas?.length) restaurarVagas(vagas);
       } catch (e) {
         URL.revokeObjectURL(url);
         setErro(mensagemDeErro(e));
@@ -562,7 +685,7 @@ export function useDetector() {
         setAbrindo(null);
       }
     },
-    [abrirImagem, abrirVideo, garantirMotor],
+    [abrirImagem, abrirVideo, garantirMotor, restaurarVagas],
   );
 
   const abrirExemplo = useCallback(
@@ -571,12 +694,7 @@ export function useDetector() {
       setErro(null);
       garantirMotor();
       try {
-        let url = urlsExemplos.get(ex.id);
-        if (!url) {
-          const [mime, base64] = (await carregarRecurso(ex.recurso, ex.arquivo)) as [string, string];
-          url = URL.createObjectURL(new Blob([deBase64(base64) as Uint8Array<ArrayBuffer>], { type: mime }));
-          urlsExemplos.set(ex.id, url);
-        }
+        const url = await urlDoExemplo(ex);
         if (ex.tipo === "imagem") await abrirImagem(url, ex.rotulo, ex);
         else await abrirVideo(url, ex.rotulo, ex);
       } catch (e) {
@@ -586,6 +704,65 @@ export function useDetector() {
       }
     },
     [abrirImagem, abrirVideo, garantirMotor],
+  );
+
+  /**
+   * Câmera IP por link. RTSP não abre no navegador (precisa de um servidor que
+   * converta para HLS, WebRTC ou MJPEG); http(s) abre como foto (snapshot ou
+   * MJPEG, o quadro do momento) ou como vídeo, se a câmera liberar o acesso (CORS).
+   */
+  const abrirUrl = useCallback(
+    async (endereco: string, nome?: string, vagas?: Poligono[]) => {
+      const url = endereco.trim();
+      if (/^rtsps?:/i.test(url)) {
+        setErro("Links RTSP não abrem direto no navegador: é preciso um servidor que converta o fluxo para HLS, WebRTC ou MJPEG.");
+        return false;
+      }
+      if (!/^https?:\/\//i.test(url)) {
+        setErro("Informe um link que comece com http://, https:// ou rtsp://.");
+        return false;
+      }
+      setAbrindo("url");
+      setErro(null);
+      garantirMotor();
+      try {
+        const ehVideo = /\.(mp4|m4v|webm|mov|ogv|m3u8)(\?|#|$)/i.test(url);
+        const opcoes = { cors: true, remota: url };
+        if (ehVideo) await abrirVideo(url, nome ?? url, null, opcoes);
+        else await abrirImagem(url, nome ?? url, null, opcoes);
+        if (vagas?.length) restaurarVagas(vagas);
+        return true;
+      } catch {
+        let host = url;
+        try {
+          host = new URL(url).host;
+        } catch {
+          /* fica o texto inteiro */
+        }
+        setErro(`Sem conexão com ${host}. A câmera precisa estar acessível nesta rede e permitir acesso pelo navegador (CORS).`);
+        return false;
+      } finally {
+        setAbrindo(null);
+      }
+    },
+    [abrirImagem, abrirVideo, garantirMotor, restaurarVagas],
+  );
+
+  /** Roda a rede numa imagem fora do palco e decide as vagas (retângulos em pixels da imagem). */
+  const analisarAvulso = useCallback(
+    async (fonte: CanvasImageSource, largura: number, altura: number, vagas: Retangulo[]): Promise<AnaliseAvulsa | null> => {
+      const rede = s.motor;
+      const manifesto = s.manifesto;
+      if (!rede || !manifesto) return null;
+      const entrada = prepararEntrada(fonte, largura, altura);
+      const { logits, ms } = await rodarNaFila(rede, entrada);
+      const deteccoes = decodificar(logits, manifesto, s.limiar);
+      const estados = classificarVagas(vagas, deteccoes, largura, altura).map((c) => ({ ...c, certa: null }));
+      return { deteccoes, estados, ms };
+    },
+    // rodarNaFila só lê `s`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [s],
   );
 
   // ---------------- controles ----------------
@@ -1074,8 +1251,9 @@ export function useDetector() {
       s.motor?.destruir();
       s.motor = null;
       if (s.midia && !s.midia.exemplo) URL.revokeObjectURL(s.midia.url);
+      pararCamera();
     },
-    [s],
+    [pararCamera, s],
   );
 
   return {
@@ -1107,6 +1285,11 @@ export function useDetector() {
     iniciarMotor,
     abrirArquivo,
     abrirExemplo,
+    abrirCamera,
+    abrirUrl,
+    analisarAvulso,
+    fechar,
+    vagasDaPessoa,
     setLimiar,
     setCamadas,
     alternarVideo,
