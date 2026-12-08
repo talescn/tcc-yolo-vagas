@@ -607,7 +607,8 @@ s = novo_slide("Demonstração ao vivo", "Monitor de Vagas: o sistema funcionand
     "Roteiro: 1) Monitor com a câmera UFPR05 nublado: carros em azul, vagas livres em verde e ocupadas em vermelho, "
     "taxa de ocupação. 2) Trocar para o exemplo de sol ou chuva. 3) Mostrar a conferência com o PKLot (39 de 40). "
     "4) Painel geral: todas as câmeras analisadas pela mesma rede. 5) Voltar aos slides.\n"
-    "Frase-chave: a rede roda no próprio navegador, na placa de vídeo ou no processador; nada sai do computador.")
+    "Frase-chave: a rede roda no próprio navegador, na placa de vídeo ou no processador; nada sai do computador.\n"
+    "Roteiro completo, com tempo e fala de cada passo, no último slide da apresentação.")
 sw_ = 14.4
 sh_ = sw_ * 1350 / 2400
 pic = imagem(s, FIG / "monitor.png", L, TOPO - 0.1, w=sw_, borda=True, nome="Captura do Monitor de Vagas")
@@ -822,6 +823,46 @@ for s_id in ids[1:3]:
     sld.append(s_id)
 perg = prs.slides[len(prs.slides) - 2]
 perg.notes_slide.notes_text_frame.text = "[~16:45 – 18:00] Perguntas da banca."
+
+# --- Ultimo slide (pedido do grupo em 08/12): roteiro da demonstracao do Monitor de Vagas, para quem
+# apresenta. Os 2 min 30 s do slide 9 (de 9:10 a 11:40 na fala), com o que fazer e o que falar.
+s = novo_slide("Apoio · demonstração ao vivo", "Roteiro da demonstração (2 min 30 s)",
+    "Slide de apoio para quem apresenta: não faz parte da fala. Use na hora da demonstração (slide 9) ou no ensaio.\n"
+    "Combinem antes quem clica e quem fala. Ensaiem com cronômetro: se passar de 2:30, pulem o passo 3.\n"
+    "Se a banca perguntar qual modelo roda no Monitor: o do cenário câmera nova, treinado só com PKLot "
+    "(PUCPR + UFPR04, F1 0,977 no UFPR05). As fotos de exemplo são do UFPR05, que esse modelo nunca viu no treino.")
+CINZA_T = {"tam": 21, "cor": CINZA}
+linhas_demo = [
+    ["Tempo", "Na tela", "O que falar"],
+    [[("0:00 – 0:15", {}), ("slide: 9:10", CINZA_T)],
+     "Clicar na imagem ou em \"Abrir o aplicativo\"; tecla F para tela cheia",
+     "\"Este é o Monitor de Vagas: o sistema como o usuário final o usaria.\""],
+    [[("0:15 – 0:55", {}), ("slide: 9:25", CINZA_T)],
+     "Exemplos · câmera UFPR05 → Nublado",
+     "\"Em azul, os carros que a rede encontrou; em verde, vagas livres; em vermelho, ocupadas. "
+     "À direita, livres, ocupadas e a taxa de ocupação.\""],
+    [[("0:55 – 1:20", {}), ("slide: 10:05", CINZA_T)],
+     "Trocar para Sol e depois Chuva",
+     "\"A mesma rede, em outro clima. O sol é o caso mais difícil: as sombras escondem parte dos carros.\""],
+    [[("1:20 – 1:45", {}), ("slide: 10:30", CINZA_T)],
+     "Voltar ao Nublado e apontar o quadro Conferência",
+     "\"Comparamos com a anotação manual do PKLot: 39 de 40 vagas iguais nesta foto.\" (ler o número da tela)"],
+    [[("1:45 – 2:15", {}), ("slide: 10:55", CINZA_T)],
+     "Barra lateral → Painel geral",
+     "\"Todas as câmeras do estacionamento, analisadas uma por vez pela mesma rede, com o total de vagas. "
+     "A câmera RTSP aparece sem conexão: o navegador não abre RTSP direto.\""],
+    [[("2:15 – 2:30", {}), ("slide: 11:25", CINZA_T)],
+     "Esc para sair da tela cheia; Alt+Tab para os slides",
+     "\"A rede roda no próprio navegador, na placa de vídeo ou no processador: nada sai do computador.\""],
+]
+tabela(s, L, TOPO - 0.15, [3.2, 7.0, CW - 10.2], linhas_demo, [0.65, 1.15, 1.3, 1.15, 1.3, 1.45, 1.15],
+       tam=25, tam_cab=25, alinh_col=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT])
+caixa(s, L, 12.2, CW, BASE - 12.2 + 0.1, cor=AMARELO_CLARO, nome="Plano B")
+texto(s, L + 0.4, 12.2, CW - 0.8, BASE - 12.2 + 0.1,
+      [[("Se der errado: ", {"negrito": True}),
+        ("sem internet, abrir pagina_tcc/sistema_site/index.html com dois cliques; se travar, seguir o roteiro "
+         "com a captura do slide 9; passou de 2:30, pular o passo 3.", {})]],
+      tam=25, ancora=MSO_ANCHOR.MIDDLE, entrelinhas=1.0)
 
 # renomeia as partes na ordem final (as telas novas colidiam com slide7/slide8 do template)
 from pptx.opc.packuri import PackURI
