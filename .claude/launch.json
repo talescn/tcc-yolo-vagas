@@ -4,20 +4,59 @@
     {
       "name": "pagina-tcc",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "pagina_tcc/site"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "pagina_tcc/site"
+      ],
       "port": 8765
     },
     {
       "name": "roteiro-banca",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1", "--directory", "Roteiro da Banca"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "Roteiro da Banca"
+      ],
       "port": 8766
     },
     {
       "name": "pagina-tcc-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "pagina_tcc", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "runtimeArgs": [
+        "--prefix",
+        "pagina_tcc",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
       "port": 5173
+    },
+    {
+      "name": "sistema-vagas",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8767",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "pagina_tcc/sistema_site"
+      ],
+      "port": 8767
     }
   ]
 }

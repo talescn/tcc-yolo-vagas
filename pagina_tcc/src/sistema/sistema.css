@@ -1,0 +1,194 @@
+@import "tailwindcss";
+/* a raiz deste build é sistema/; as classes ficam em src/ */
+@source "..";
+
+/* Estilos do segundo site (só a interface do sistema). As cores e as fontes são
+   as mesmas da página da apresentação (src/index.css), mas sem o modo palco:
+   aqui a página é um aplicativo comum, que não escala como slide.
+   Cores com significado fixo: azul = carro, amarelo = vaga, vermelho = ocupada,
+   verde = livre. */
+
+/* alguns componentes compartilhados usam a variante palco; aqui ela nunca vale */
+@custom-variant palco (@media (min-width: 999999px));
+
+@font-face {
+  font-family: "Big Shoulders Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../../node_modules/@fontsource-variable/big-shoulders/files/big-shoulders-latin-opsz-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../../node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+/* Tema claro (08/12/2026): o fundo escuro aparecia mal no projetor. As cores com
+   significado ficam mais fortes que as da página da apresentação, para ter
+   contraste no branco; nos desenhos sobre a foto (desenho.ts) elas não mudam. */
+:root {
+  color-scheme: light;
+  --radius: 0.375rem;
+
+  --piso: #ffffff;
+  --piso-2: #f5f5f2;
+  --piso-3: #e9e8e3;
+  --linha: #d6d5cf;
+  --linha-forte: #a3a29b;
+  --tinta: #15191c;
+  --tinta-2: #3d4246;
+  --tinta-3: #62666a;
+  --amarelo: #ffc61a;
+  --sobre-amarelo: #15191c;
+  /* amarelo para texto e ícones sobre branco */
+  --amarelo-texto: #9a6b00;
+
+  --ocupada: #dc2626;
+  --livre: #15803d;
+  --carro: #0884a6;
+  --vaga: #ffc61a;
+
+  --background: var(--piso);
+  --foreground: var(--tinta);
+  --card: var(--piso-2);
+  --card-foreground: var(--tinta);
+  --primary: var(--amarelo);
+  --primary-foreground: var(--sobre-amarelo);
+  --secondary: var(--piso-3);
+  --secondary-foreground: var(--tinta);
+  --muted: var(--piso-3);
+  --muted-foreground: var(--tinta-2);
+  --accent: var(--piso-3);
+  --accent-foreground: var(--tinta);
+  --border: var(--linha);
+  --input: var(--linha-forte);
+  --ring: var(--amarelo);
+}
+
+@theme inline {
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Big Shoulders Variable", "Big Shoulders", "Arial Narrow", "Segoe UI", sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-piso: var(--piso);
+  --color-piso-2: var(--piso-2);
+  --color-piso-3: var(--piso-3);
+  --color-linha: var(--linha);
+  --color-linha-forte: var(--linha-forte);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-amarelo: var(--amarelo);
+  --color-sobre-amarelo: var(--sobre-amarelo);
+  --color-ocupada: var(--ocupada);
+  --color-livre: var(--livre);
+  --color-carro: var(--carro);
+  --color-vaga: var(--vaga);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+    background: var(--piso);
+  }
+  ::selection {
+    background: var(--amarelo);
+    color: var(--sobre-amarelo);
+  }
+  :focus-visible {
+    outline: 2px solid var(--amarelo);
+    outline-offset: 2px;
+  }
+  button,
+  label,
+  [role="button"],
+  [role="slider"] {
+    touch-action: manipulation;
+  }
+}
+
+/* Fora de @layer: o esqueleto do artifact traz "body { background: #fff ... }"
+   sem camada, que venceria uma regra dentro de @layer. */
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* amarelo puro some como texto no branco; fora de @layer para vencer o utilitário */
+.text-amarelo {
+  color: var(--amarelo-texto);
+}
+.border-amarelo,
+.ring-amarelo {
+  --tw-ring-color: #e0a800;
+  border-color: #e0a800;
+}
+
+@layer components {
+  .numero {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 0.84;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .rotulo-secao {
+    font-size: 0.75rem;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tinta-3);
+  }
+  @keyframes pulsar-ao-vivo {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  .ponto-ao-vivo {
+    animation: pulsar-ao-vivo 1.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ponto-ao-vivo {
+      animation: none;
+    }
+  }
+}

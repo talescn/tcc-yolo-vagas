@@ -156,11 +156,6 @@
       scroll-snap-type: y mandatory;
     }
   }
-  body {
-    @apply bg-background font-sans text-foreground antialiased;
-    font-feature-settings: "kern";
-    font-optical-sizing: auto;
-  }
   /* no celular com entalhe, a faixa acima da barra de navegação fixa fica com a cor do piso */
   body::before {
     content: "";
@@ -196,6 +191,22 @@
   figcaption {
     text-wrap: pretty;
   }
+}
+
+/* Fora de @layer de propósito. Ao publicar, o artifact embrulha a página num
+   esqueleto com "body { background: #fff; color: #000; font: 14px ... }" sem
+   camada, e regra sem camada sempre vence regra dentro de @layer: com o corpo
+   em @layer base, a página abria com fundo branco, texto preto e outra fonte. */
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-family: var(--font-sans);
+  font-feature-settings: "kern";
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 @layer components {
